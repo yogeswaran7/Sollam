@@ -268,10 +268,8 @@ async def speak(request: Request):
             "tagged_text": tagged_text
         })
 
-    except Exception as e:
-        import traceback
-        traceback.print_exc()
-        return JSONResponse({"error": str(e)}, status_code=500)
+    except Exception:
+        return JSONResponse({"error": "Speech generation failed."}, status_code=502)
 
 
 @app.post("/translate-speak")
@@ -300,7 +298,7 @@ def translate_speak(request: Request, payload: TranslateSpeakRequest) -> dict[st
     if not translate_resp.ok:
         raise HTTPException(
             status_code=502,
-            detail=f"Translation failed ({translate_resp.status_code}): {translate_resp.text}",
+            detail="Translation unavailable.",
         )
 
     translated_text = (translate_resp.json().get("translated_text") or "").strip()

@@ -1132,8 +1132,9 @@
         <textarea rows="2" id="reply" aria-label="Message" placeholder="Type a reply or pass the phone"></textarea>
         <div class="chat-row">
           <button id="display-reply">Show big</button>
-          <button id="mine">Add reply ↑</button>
+          <button id="mine">🔊 Speak reply</button>
         </div>
+        <p id="reply-status" role="status"></p>
         <button id="theirs">Add as their message</button>
       </div>
       <div class="card" id="care-review" hidden>
@@ -2055,6 +2056,7 @@
       session.stream?.getTracks().forEach(track=>track.stop());
     }
     function stopListening(note = "") {
+      cancelReply();
       liveActive = false;
       clearTimeout(startupTimer);
       clearTimeout(restartTimer);
@@ -2155,6 +2157,7 @@
       }
     }
     listen.onclick = () => {
+      cancelReply();
       if (liveActive) return stopListening("Microphone off");
       if (clipSession?.recorder?.state === "recording") return clipSession.recorder.stop();
       if (clipSession) return stopListening("Microphone off");
@@ -2211,13 +2214,83 @@
         session.start();
       } catch {liveFailed("service-not-allowed");}
     }
-    for (const [id,who] of [["mine","Me"],["theirs","Them"]]) {
-      care(id).onclick = () => {
-        if (!reply.value.trim()) return reply.focus();
-        addLine(who, reply.value.trim());
-        reply.value = "";
-      };
+    const speakReply = care("mine"), replyStatus = care("reply-status");
+    let playingReply = null;
+    function cancelReply() {
+      const job = playingReply;
+      if (!job) return;
+      playingReply = null;
+      job.controller.abort();
+      job.audio?.pause();
+      if (job.utterance) speechSynthesis.cancel();
+      speakReply.textContent = "🔊 Speak reply";
+      replyStatus.textContent = "";
+      captionLang.disabled = false;
     }
+    speakReply.onclick = async () => {
+      if (playingReply) return cancelReply();
+      const text = reply.value.trim();
+      if (!text) {
+        replyStatus.textContent = "Type a reply first.";
+        return reply.focus();
+      }
+      if (clipSession && !liveActive) {
+        replyStatus.textContent = "Finish the recording first.";
+        return;
+      }
+      const resume = liveActive;
+      const code = captionLang.value;
+      stopListening();
+      const job = playingReply = {controller:new AbortController()};
+      captionLang.disabled = true;
+      speakReply.textContent = "■ Stop";
+      replyStatus.textContent = "Preparing your reply…";
+      function started() {
+        if (playingReply !== job || job.started) return;
+        job.started = true;
+        addLine("Me",text);
+        if (reply.value.trim() === text) reply.value = "";
+        replyStatus.textContent = "Speaking…";
+      }
+      function finish(error = "") {
+        if (playingReply !== job) return;
+        cancelReply();
+        replyStatus.textContent = error;
+        if (resume && !error && !document.hidden && currentScreen === "care" && tool === "conversation") listen.click();
+      }
+      function deviceVoice() {
+        if (playingReply !== job) return;
+        if (!window.speechSynthesis) return finish("Speech unavailable. Try again or use Show big.");
+        const voice = job.utterance = new SpeechSynthesisUtterance(text);
+        voice.lang = code === "od-IN" ? "or-IN" : code;
+        voice.onstart = started;
+        voice.onend = () => finish();
+        voice.onerror = () => finish("Device voice unavailable. Try again or use Show big.");
+        replyStatus.textContent = "Using device voice…";
+        speechSynthesis.speak(voice);
+      }
+      if (code === "en-IN") return deviceVoice();
+      try {
+        const res = await fetch("/speak",{
+          method:"POST",headers:{"Content-Type":"application/json"},signal:job.controller.signal,
+          body:JSON.stringify({text,language:getLanguage(code).name,emotion:"calm"})
+        });
+        if (!res.ok) throw Error();
+        const data = await res.json();
+        if (playingReply !== job) return;
+        if (!data.audio_url) throw Error();
+        const audio = job.audio = new Audio(data.audio_url);
+        audio.onplaying = started;
+        audio.onended = () => finish();
+        audio.onerror = () => finish("Could not play audio. Please try again.");
+        await audio.play();
+      } catch { deviceVoice(); }
+    };
+    care("theirs").onclick = () => {
+      if (!reply.value.trim()) return reply.focus();
+      addLine("Them", reply.value.trim());
+      reply.value = "";
+    };
     care("display-reply").onclick = () => {
       const text = reply.value.trim() || chat.querySelector(".mine:last-child")?.textContent.slice(5);
       if (!text) return reply.focus();

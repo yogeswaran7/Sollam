@@ -38,7 +38,7 @@ The local Bulbul request for “ஆம்” returned HTTP 403. Check key access
 
 ### Recording link
 
-[Watch the Day 3 walkthrough](demo/Sollam-Day3.mp4) · [English subtitles](demo/Sollam-Day3.srt)
+The narrated walkthrough and subtitles are kept outside the repository.
 
 For the separate 15-second checkpoint, upload a real screen recording with audible Bulbul output, verify signed-out access and paste the public link into the form. The walkthrough is longer and serves a different purpose.
 

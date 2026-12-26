@@ -4,7 +4,7 @@
 
 Built by Yogeswaran Vasu for the Sarvam Year-End Hackathon 2026 · Beta Testers · Day 3
 
-[Hosted app](https://bulbul-durbar.onrender.com) · [Day 3 walkthrough](demo/Sollam-Day3.mp4) · [English captions](demo/Sollam-Day3.srt) · [Progress report](DAY_3.md)
+[Hosted app](https://bulbul-durbar.onrender.com) · [Progress report](DAY_3.md)
 
 The hosted version may lag this branch. The walkthrough uses a fictional profile and local narration over screenshots. It does not demonstrate live Bulbul audio.
 

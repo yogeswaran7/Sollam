@@ -74,15 +74,6 @@
       }
     }
 
-    @keyframes recPulse {
-      0%, 100% {
-        box-shadow: 0 0 0 0 rgba(196, 77, 52, 0.4);
-      }
-      70% {
-        box-shadow: 0 0 0 14px rgba(196, 77, 52, 0);
-      }
-    }
-
     @keyframes wave {
       0% {
         transform: scaleY(0.3);
@@ -660,54 +651,34 @@
       width: 100%;
     }
 
-    .record-stage {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 14px;
-      padding: 20px 0;
+    #screen-care {padding-bottom:64px}
+    #screen-care [hidden] {display:none}
+    #screen-care :is(h2,h3,p) {margin:0; overflow-wrap:anywhere}
+    #screen-care :is(button,select) {
+      min-height:64px; padding:10px; border:1px solid var(--input-border);
+      border-radius:16px; background:var(--card); color:var(--text-primary);
+      font:inherit; font-weight:600; cursor:pointer; min-width:0; overflow-wrap:anywhere;
     }
-
-    .record-circle-btn {
-      width: 88px;
-      height: 88px;
-      border-radius: 50%;
-      border: 3px solid #C44D34;
-      background-color: var(--card);
-      color: #C44D34;
-      font-size: 34px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
+    #screen-care :is(button[aria-pressed=true],button.active,#care-speak) {
+      background:var(--pill-active-bg); color:var(--pill-active-text)
     }
-
-    .record-circle-btn.recording {
-      background-color: #FDF0ED;
-      animation: recPulse 1.5s infinite;
-    }
-
-    .record-status {
-      margin: 0;
-      font-size: 15px;
-      font-weight: 600;
-      color: var(--text-secondary);
-    }
-
-    .transcript-card {
-      display: none;
-    }
-
-    .transcript-card.visible {
-      display: flex;
-      animation: fadeInUp 0.25s ease;
-    }
-
-    .transcript-text {
-      margin: 0;
-      font-size: 17px;
-      color: var(--text-primary);
-      word-break: break-word;
-    }
+    #screen-care button:disabled {opacity:.6}
+    #care-menu {display:grid;gap:14px}
+    #care-menu button {display:grid;grid-template-columns:auto 1fr auto;gap:14px;align-items:center;text-align:left;padding:20px 14px;font-size:1.1em}
+    #care-menu small {display:block;font-weight:400;color:var(--text-secondary)}
+    #care-menu b {background:var(--accent-soft);color:var(--accent);border-radius:50%;width:48px;text-align:center;font-size:30px}
+    #screen-care .choices {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+    #screen-care #statements {grid-template-columns:1fr}
+    #needs h3 {margin:12px 0}
+    #body-map {width:100%;height:320px;text-anchor:middle;fill:var(--text-primary)}
+    #body-map path {fill:var(--input-border);stroke:var(--card);stroke-width:2;cursor:pointer}
+    #body-map path[aria-pressed=true] {fill:var(--accent);stroke:var(--text-primary)}
+    #body-map path:focus-visible {stroke:var(--text-primary);stroke-width:4}
+    #care-text {font:inherit;font-size:1.15em}
+    #care-audio {width:100%}
+    #large-card {width:min(94vw,680px);background:var(--card);color:var(--text-primary);border:0;border-radius:20px}
+    #large-card p {white-space:pre-wrap;font-size:1.8em;margin-bottom:24px}
+    #large-card::backdrop {background:#0009}
 
     .size-pills {
       display: grid;
@@ -804,6 +775,85 @@
   </style>
 </head>
 <body>
+  {% if not profile %}
+  <style>
+    #login {max-width:440px;margin:8vh auto;padding:28px;background:var(--card);border-radius:24px}
+    #login h1 {color:#a43a26;margin:0}
+    #login input,#login select,#login button {width:100%;min-height:60px;border-radius:14px;font:inherit;padding:12px;border:1px solid #92877c;margin:6px 0 16px}
+    #login button {background:#a43a26;color:white;font-weight:700}
+    #login label {display:block;font-weight:600}
+    #login [hidden] {display:none}
+    #login-error {color:#982b16}
+  </style>
+  <form id="login">
+    <h1>Sollam · சொல்லம்</h1>
+    <p>Sign in to use your voice.</p>
+    <label for="method">Sign in with</label>
+    <select id="method">
+      <option value="phone">Phone · Demo</option>
+      <option value="email">Email and password</option>
+      <option value="aadhaar">Aadhaar · Demo</option>
+    </select>
+    <p id="hint"></p>
+    <label for="identifier" id="id-label"></label>
+    <input id="identifier" required autocomplete="off">
+    <div id="secret" hidden>
+      <label for="credential" id="secret-label"></label>
+      <input id="credential" required>
+    </div>
+    <div id="login-error" role="alert"></div>
+    <button id="submit-login">Continue</button>
+    <small>Hackathon demo. Use fictional details only. Anyone with the demo code can access a phone profile.</small>
+  </form>
+  <script>
+    const el = id => document.getElementById(id);
+    const method = el("method"), identifier = el("identifier"), credential = el("credential");
+    const submit = el("submit-login");
+    function configureLogin() {
+      const email = method.value === "email", phone = method.value === "phone";
+      el("login-error").textContent = "";
+      identifier.value = credential.value = "";
+      identifier.readOnly = false;
+      identifier.type = email ? "email" : "tel";
+      identifier.pattern = email ? ".+" : phone ? "(?:[+]91)?[0-9]{10}" : "[0-9]+";
+      identifier.maxLength = email ? 254 : phone ? 13 : 254;
+      el("id-label").textContent = email ? "Email" : phone ? "10-digit mobile number" : "Fictional number";
+      el("hint").textContent = email ? "New email addresses create a profile. Use a unique password of 8 or more characters." :
+        phone ? "Use code 000 on the next step. No SMS will be sent." :
+        "Enter any digits for a new guest profile. Never enter a real Aadhaar number. The digits stay on this device.";
+      el("secret").hidden = credential.disabled = !email;
+      el("secret-label").textContent = email ? "Password" : "Demo code";
+      credential.type = email ? "password" : "text";
+      credential.inputMode = email ? "text" : "numeric";
+      credential.minLength = email ? 8 : 3;
+      credential.maxLength = email ? 256 : 3;
+      submit.textContent = email ? "Sign in or register" : "Continue";
+    }
+    method.onchange = configureLogin;
+    configureLogin();
+    el("login").onsubmit = async event => {
+      event.preventDefault();
+      if (method.value === "phone" && credential.disabled) {
+        el("secret").hidden = credential.disabled = false;
+        submit.textContent = "Verify code";
+        credential.focus();
+        return;
+      }
+      submit.disabled = true;
+      try {
+        const payload = method.value === "aadhaar" ? {method:"aadhaar"} :
+          {method:method.value, identifier:identifier.value, credential:credential.value};
+        const response = await fetch("/login", {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify(payload)});
+        if (!response.ok) throw Error((await response.json()).detail);
+        location.replace("/");
+      } catch (error) {
+        el("login-error").textContent = error.message;
+        submit.disabled = false;
+      }
+    };
+  </script>
+  {% else %}
+
   <header class="app-header">
     <div class="header-inner">
       <div class="brand">
@@ -877,7 +927,7 @@
           </div>
           <div>
             <label class="field-label" for="call-patient">On behalf of</label>
-            <input id="call-patient" type="text" placeholder="Your name" />
+            <input id="call-patient" maxlength="100" type="text" placeholder="Your name" />
           </div>
         </div>
 
@@ -954,43 +1004,76 @@
       </div>
     </section>
 
-    <!-- RECORD SCREEN -->
-    <section id="screen-record" class="screen" aria-label="Record Screen">
+    <section id="screen-care" class="screen" aria-label="Care">
       <div class="hero">
-        <h1 class="hero-heading">Record your voice.</h1>
-        <p class="hero-subtext">Speak naturally. Sollam transcribes it.</p>
+        <h1 class="hero-heading" id="care-title" tabindex="-1">How can I help?</h1>
+        <p class="hero-subtext">Choose what you want to tell someone.</p>
       </div>
-
-      <div class="card">
-        <div class="record-stage">
-          <button id="record-btn" type="button" class="record-circle-btn" aria-label="Record voice">🎤</button>
-          <p id="record-status" class="record-status">Tap to start</p>
-        </div>
-        <div id="record-error" class="result-banner" role="alert"></div>
+      <div id="care-menu">
+        <button data-tool="pain"><b>◎</b><span>Pain Map<small>Show where and how it hurts</small></span>›</button>
+        <button data-tool="daily"><b>♡</b><span>Daily Care<small>Ask for help with everyday needs</small></span>›</button>
+        <button data-tool="passport"><b>☷</b><span>Communication Passport<small>Explain how to communicate with me</small></span>›</button>
       </div>
-
-      <div id="transcript-card" class="card transcript-card" aria-live="polite">
-        <p class="card-label">TRANSCRIPT</p>
-        <p id="transcript-text" class="transcript-text"></p>
-        <button id="speak-transcript-btn" type="button" class="cta-btn">🔊 Speak This</button>
-        <div id="record-speak-result" class="speak-result">
-          <div class="waveform" aria-hidden="true">
-            <div class="wave-bar"></div>
-            <div class="wave-bar"></div>
-            <div class="wave-bar"></div>
-            <div class="wave-bar"></div>
-            <div class="wave-bar"></div>
-          </div>
-          <audio id="record-audio" controls autoplay></audio>
-        </div>
+      <button id="care-back" hidden>← All care tools</button>
+      <div id="pain" class="card" hidden>
+        <h2>Where does it hurt?</h2>
+        <div class="choices" id="view"></div>
+        <svg id="body-map" viewBox="0 0 240 350" role="group" aria-label="Body areas. You can also use the list below.">
+          <text x="42" y="26"></text><text x="198" y="26"></text>
+          <path d="M99 29a21 24 0 1 0 42 0a21 24 0 1 0-42 0M109 51h22v10h-22z"/>
+          <path d="M108 60H88Q75 60 76 78L87 116H153L164 78Q165 60 152 60H132Z"/>
+          <path d="M87 116H153L150 158H90Z"/>
+          <path d="M90 158H150L157 190H83Z"/>
+          <path d="M76 65Q64 68 61 85L35 176Q30 200 47 194L59 171L85 112Z"/>
+          <path d="M164 65Q176 68 179 85L205 176Q210 200 193 194L181 171L155 112Z"/>
+          <path d="M83 190H120L111 322H89Z"/>
+          <path d="M120 190H157L151 322H129Z"/>
+          <path d="M89 322H111V343H74Q69 332 89 322Z"/>
+          <path d="M129 322H151Q171 332 166 343H129Z"/>
+        </svg>
+        <label for="area">Body area · your left and right</label>
+        <select id="area"></select>
+        <h3>How intense is it?</h3><div class="choices" id="intensity"></div>
+        <h3>What does it feel like?</h3><div class="choices" id="feeling"></div>
+        <h3>When did it start?</h3><div class="choices" id="onset"></div>
+        <button id="clear-pain">Clear selections</button>
       </div>
+      <div id="daily" class="card" hidden>
+        <h2>What do you need?</h2>
+        <div id="needs"></div>
+      </div>
+      <div id="passport" class="card" hidden>
+        <h2>My communication passport</h2>
+        <button id="present-passport" hidden>Show my card</button>
+        <p>Choose statements or write your own below. Save only demo details. Anyone with your demo phone login can see this card.</p>
+        <div id="statements" class="choices"></div>
+        <button id="save-passport">Save card to profile</button>
+        <span role="status" id="passport-status"></span>
+      </div>
+      <div class="card" id="care-review" hidden>
+        <label for="care-text">My message in English</label>
+        <textarea id="care-text" rows="5" maxlength="500" placeholder="Choose above or type your message"></textarea>
+        <button id="show-card">Show large text</button>
+        <div class="h-scroll" data-lang-row></div>
+        <button id="care-speak">Translate &amp; speak</button>
+        <div id="care-status" role="status"></div>
+        <p id="translation" dir="auto"></p>
+        <audio controls hidden id="care-audio"></audio>
+        <button id="care-call">Copy to Call →</button>
+        <small>Review the message and recipient in Call before dialing.</small>
+      </div>
+      <dialog id="large-card"><p dir="auto"></p><button>Close</button></dialog>
     </section>
 
     <!-- SETUP SCREEN -->
     <section id="screen-setup" class="screen" aria-label="Setup Screen">
+      <div class="card">
+        <p id="save-status" role="status">Profile settings save automatically.</p>
+        <button type="button" class="persona-pill" id="logout">Sign out</button>
+      </div>
       <div class="hero">
         <h1 class="hero-heading">Your preferences.</h1>
-        <p class="hero-subtext">Set once. Applied across Call, Speak, and Record.</p>
+        <p class="hero-subtext">Set once. Applied across Call, Speak, and Care.</p>
       </div>
 
       <div class="card">
@@ -1005,7 +1088,7 @@
 
       <div class="card">
         <p class="card-label">YOUR NAME</p>
-        <input id="setup-name" type="text" placeholder="Your name" />
+        <input id="setup-name" maxlength="100" type="text" placeholder="Your name" />
       </div>
 
       <div class="card">
@@ -1046,9 +1129,9 @@
         <span class="nav-icon" aria-hidden="true">📞</span>
         <span>Call</span>
       </button>
-      <button type="button" class="nav-tab" data-screen="record">
-        <span class="nav-icon" aria-hidden="true">🎤</span>
-        <span>Record</span>
+      <button type="button" class="nav-tab" data-screen="care">
+        <span class="nav-icon" aria-hidden="true">♡</span>
+        <span>Care</span>
       </button>
       <button type="button" class="nav-tab" data-screen="setup">
         <span class="nav-icon" aria-hidden="true">⚙️</span>
@@ -1059,16 +1142,16 @@
 
   <script>
     const LANGUAGES = [
-      { code: "ta-IN", name: "Tamil", script: "தமிழ்", speaker: "gokul_ta_narration" },
-      { code: "hi-IN", name: "Hindi", script: "हिन्दी", speaker: "anushka_hi_narrator" },
-      { code: "te-IN", name: "Telugu", script: "తెలుగు", speaker: "kavitha_te_narration" },
-      { code: "kn-IN", name: "Kannada", script: "ಕನ್ನಡ", speaker: "suchitra_kn_narration" },
-      { code: "ml-IN", name: "Malayalam", script: "മലയാളം", speaker: "anushka_hi_narrator" },
-      { code: "mr-IN", name: "Marathi", script: "मराठी", speaker: "anushka_hi_narrator" },
-      { code: "bn-IN", name: "Bengali", script: "বাংলা", speaker: "anushka_hi_narrator" },
-      { code: "gu-IN", name: "Gujarati", script: "ગુજરાતી", speaker: "anushka_hi_narrator" },
-      { code: "pa-IN", name: "Punjabi", script: "ਪੰਜਾਬੀ", speaker: "anushka_hi_narrator" },
-      { code: "od-IN", name: "Odia", script: "ଓଡ଼ିଆ", speaker: "anushka_hi_narrator" },
+      { code: "ta-IN", name: "Tamil", script: "தமிழ்" },
+      { code: "hi-IN", name: "Hindi", script: "हिन्दी" },
+      { code: "te-IN", name: "Telugu", script: "తెలుగు" },
+      { code: "kn-IN", name: "Kannada", script: "ಕನ್ನಡ" },
+      { code: "ml-IN", name: "Malayalam", script: "മലയാളം" },
+      { code: "mr-IN", name: "Marathi", script: "मराठी" },
+      { code: "bn-IN", name: "Bengali", script: "বাংলা" },
+      { code: "gu-IN", name: "Gujarati", script: "ગુજરાતી" },
+      { code: "pa-IN", name: "Punjabi", script: "ਪੰਜਾਬੀ" },
+      { code: "od-IN", name: "Odia", script: "ଓଡ଼ିଆ" },
     ];
 
     const PERSONAS = [
@@ -1106,16 +1189,40 @@
     ];
 
     let currentScreen = "call";
-    let currentLanguage = localStorage.getItem("sollam_language") || "ta-IN";
-    let currentPersona = localStorage.getItem("sollam_persona") || "warm_father";
+    const profile = {{ profile | tojson }};
+    let currentLanguage = profile.language;
+    let currentPersona = profile.persona;
     let currentEmotion = "love";
-    let patientName = localStorage.getItem("sollam_name") || "";
+    let patientName = profile.name;
     let largeText = localStorage.getItem("sollam_large_text") === "1";
     let highContrast = localStorage.getItem("sollam_high_contrast") === "1";
 
     function getLanguage(code) {
       return LANGUAGES.find((l) => l.code === code) || LANGUAGES[0];
     }
+
+    const saveStatus = document.getElementById("save-status");
+    let pending = Promise.resolve();
+    function saveProfile() {
+      const body = JSON.stringify({name:patientName, language:currentLanguage, persona:currentPersona});
+      saveStatus.textContent = "Saving…";
+      pending = pending.then(async () => {
+        const res = await fetch("/profile", {method:"PUT", headers:{"Content-Type":"application/json"}, body, keepalive:true});
+        if (res.status === 401) location.reload();
+        if (!res.ok) throw Error();
+        saveStatus.textContent = "Profile saved";
+      }).catch(() => { saveStatus.textContent = "Save failed. Check your connection and edit again."; });
+    }
+    document.getElementById("logout").onclick = async () => {
+      await pending;
+      try {
+        const response = await fetch("/logout", {method:"POST"});
+        if (!response.ok) throw Error();
+        location.replace("/");
+      } catch {
+        saveStatus.textContent = "Sign out failed. Please retry.";
+      }
+    };
 
     // Header & Setup Accessibility
     const aPlusBtn = document.getElementById("a-plus-btn");
@@ -1155,13 +1262,14 @@
     const screens = {
       speak: document.getElementById("screen-speak"),
       call: document.getElementById("screen-call"),
-      record: document.getElementById("screen-record"),
+      care: document.getElementById("screen-care"),
       setup: document.getElementById("screen-setup"),
     };
     const navTabs = document.querySelectorAll(".nav-tab");
     const emergencyBtn = document.getElementById("emergency-btn");
 
     function switchScreen(name) {
+      if (currentScreen === "care" && name !== "care") resetPlayback();
       currentScreen = name;
       Object.entries(screens).forEach(([key, el]) => {
         el.classList.toggle("active", key === name);
@@ -1211,7 +1319,8 @@
 
           btn.addEventListener("click", () => {
             currentLanguage = lang.code;
-            localStorage.setItem("sollam_language", lang.code);
+            resetPlayback();
+            saveProfile();
             document.querySelectorAll(".lang-chip").forEach((c) => {
               c.classList.toggle("active", c.dataset.lang === lang.code);
             });
@@ -1233,7 +1342,7 @@
           btn.textContent = p.label;
           btn.addEventListener("click", () => {
             currentPersona = p.id;
-            localStorage.setItem("sollam_persona", p.id);
+            saveProfile();
             document.querySelectorAll(".persona-pill").forEach((el) => {
               el.classList.toggle("active", el.dataset.persona === p.id);
             });
@@ -1309,8 +1418,9 @@
     const callAnnounce = document.getElementById("call-announce");
 
     function syncPatientName(val) {
+      const changed = patientName !== val;
       patientName = val;
-      localStorage.setItem("sollam_name", val);
+      if (changed) saveProfile();
       if (callPatient.value !== val) callPatient.value = val;
       if (setupName.value !== val) setupName.value = val;
       const displayName = val.trim() || "[name]";
@@ -1456,143 +1566,207 @@
       }
     });
 
-    // RECORD SCREEN ACTION
-    const recordBtn = document.getElementById("record-btn");
-    const recordStatus = document.getElementById("record-status");
-    const recordError = document.getElementById("record-error");
-    const transcriptCard = document.getElementById("transcript-card");
-    const transcriptText = document.getElementById("transcript-text");
-    const speakTranscriptBtn = document.getElementById("speak-transcript-btn");
-    const recordSpeakResult = document.getElementById("record-speak-result");
-    const recordAudio = document.getElementById("record-audio");
+    // Care drafts stay in memory. Only the passport has an explicit save action.
+    const care = id => document.getElementById(id);
+    const drafts = {pain:"", daily:"", passport:profile.passport || ""};
+    const message = care("care-text"), player = care("care-audio");
+    let tool = "", revision = 0;
 
-    let mediaRecorder = null;
-    let mediaStream = null;
-    let recordedChunks = [];
-
-    function encodeWav(audioBuffer) {
-      const channelData = audioBuffer.getChannelData(0);
-      const sampleRate = audioBuffer.sampleRate;
-      const buffer = new ArrayBuffer(44 + channelData.length * 2);
-      const view = new DataView(buffer);
-      const writeStr = (offset, str) => {
-        for (let i = 0; i < str.length; i++) view.setUint8(offset + i, str.charCodeAt(i));
-      };
-      writeStr(0, "RIFF");
-      view.setUint32(4, 36 + channelData.length * 2, true);
-      writeStr(8, "WAVE");
-      writeStr(12, "fmt ");
-      view.setUint32(16, 16, true);
-      view.setUint16(20, 1, true);
-      view.setUint16(22, 1, true);
-      view.setUint32(24, sampleRate, true);
-      view.setUint32(28, sampleRate * 2, true);
-      view.setUint16(32, 2, true);
-      view.setUint16(34, 16, true);
-      writeStr(36, "data");
-      view.setUint32(40, channelData.length * 2, true);
-      let offset = 44;
-      for (let i = 0; i < channelData.length; i++, offset += 2) {
-        const s = Math.max(-1, Math.min(1, channelData[i]));
-        view.setInt16(offset, s < 0 ? s * 0x8000 : s * 0x7fff, true);
-      }
-      return new Blob([buffer], { type: "audio/wav" });
+    function resetPlayback() {
+      revision++;
+      player.pause();
+      player.hidden = true;
+      player.removeAttribute("src");
+      player.load();
+      care("translation").textContent = "";
+      care("show-card").textContent = "Show large text";
+      care("care-status").textContent = "";
+      care("care-speak").disabled = false;
+      care("care-speak").textContent = "Translate & speak in " + getLanguage(currentLanguage).name;
+      care("care-call").textContent = "Copy English to Call →";
     }
-
-    async function convertToWav(blob) {
-      if (blob.type === "audio/wav") return blob;
-      try {
-        const AudioCtx = window.AudioContext || window.webkitAudioContext;
-        const ctx = new AudioCtx();
-        const audioBuf = await ctx.decodeAudioData(await blob.arrayBuffer());
-        await ctx.close();
-        return encodeWav(audioBuf);
-      } catch (_) {
-        return blob;
+    function editDraft(text) {
+      resetPlayback();
+      drafts[tool] = message.value = text;
+      care("passport-status").textContent = "";
+      if (tool === "passport") {
+        markStatements();
+        care("present-passport").hidden = !text.trim();
       }
     }
+    message.oninput = () => editDraft(message.value);
 
-    recordBtn.addEventListener("click", async () => {
-      recordError.className = "result-banner";
-      recordError.textContent = "";
-
-      if (mediaRecorder && mediaRecorder.state === "recording") {
-        mediaRecorder.stop();
-        return;
-      }
-
-      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-        recordError.className = "result-banner err";
-        recordError.textContent = "❌ Microphone recording is not supported in this browser.";
-        return;
-      }
-
-      try {
-        mediaStream = await navigator.mediaDevices.getUserMedia({ audio: true });
-        recordedChunks = [];
-        const options = MediaRecorder.isTypeSupported("audio/wav") ? { mimeType: "audio/wav" } : undefined;
-        mediaRecorder = options ? new MediaRecorder(mediaStream, options) : new MediaRecorder(mediaStream);
-
-        mediaRecorder.ondataavailable = (event) => {
-          if (event.data && event.data.size > 0) recordedChunks.push(event.data);
-        };
-
-        mediaRecorder.onstop = async () => {
-          recordBtn.classList.remove("recording");
-          if (mediaStream) {
-            mediaStream.getTracks().forEach((t) => t.stop());
-            mediaStream = null;
-          }
-          recordStatus.textContent = "Processing...";
-
-          try {
-            const rawBlob = new Blob(recordedChunks, { type: mediaRecorder.mimeType || "audio/wav" });
-            const wavBlob = await convertToWav(rawBlob);
-            const formData = new FormData();
-            formData.append("file", wavBlob, "recording.wav");
-            formData.append("language_code", currentLanguage);
-
-            const res = await fetch("/transcribe", { method: "POST", body: formData });
-            const data = await res.json();
-            if (!res.ok) throw new Error(data.detail || data.error || "Transcription failed");
-
-            transcriptText.textContent = data.transcript || "";
-            transcriptCard.classList.add("visible");
-          } catch (err) {
-            recordError.className = "result-banner err";
-            recordError.textContent = `❌ ${err.message || "Transcription failed"}`;
-          } finally {
-            recordStatus.textContent = "Tap to start";
-          }
-        };
-
-        mediaRecorder.start();
-        recordBtn.classList.add("recording");
-        recordStatus.textContent = "Recording...";
-      } catch (err) {
-        recordError.className = "result-banner err";
-        recordError.textContent = `❌ ${err.message || "Microphone permission denied"}`;
-        recordStatus.textContent = "Tap to start";
-      }
+    function openCare(key, title) {
+      tool = key;
+      care("care-title").textContent = title;
+      care("care-menu").hidden = !!key;
+      care("care-back").hidden = care("care-review").hidden = !key;
+      Object.keys(drafts).forEach(id => care(id).hidden = key !== id);
+      if (key) editDraft(drafts[key]);
+      else resetPlayback();
+      window.scrollTo(0,0);
+      care("care-title").focus({preventScroll:true});
+    }
+    document.querySelectorAll("[data-tool]").forEach(btn => {
+      btn.onclick = () => openCare(btn.dataset.tool, btn.querySelector("span").firstChild.textContent);
     });
+    care("care-back").onclick = () => openCare("", "How can I help?");
 
-    speakTranscriptBtn.addEventListener("click", async () => {
-      const text = transcriptText.textContent.trim();
+    function choices(row, labels, choose) {
+      for (const label of labels) {
+        const btn = document.createElement("button");
+        btn.textContent = label;
+        btn.onclick = () => choose(label);
+        row.append(btn);
+      }
+    }
+    function mark(row, selected) {
+      for (const btn of row.children) btn.setAttribute("aria-pressed", btn.textContent === selected);
+    }
+
+    const area = care("area"), paths = document.querySelectorAll("#body-map path");
+    const pain = {intensity:"", feeling:"", onset:""};
+    function describePain() {
+      paths.forEach(path => path.setAttribute("aria-pressed", path.getAttribute("aria-label") === area.value));
+      const words = [pain.intensity, pain.feeling, "pain"].filter(Boolean).join(" ").toLowerCase();
+      const where = area.value ? " in my " + area.value.toLowerCase() : "";
+      const when = pain.onset ? " It started " + pain.onset.toLowerCase() + "." : "";
+      editDraft("I have " + words + where + "." + when);
+    }
+    function showBody(view) {
+      const front = view === "Front";
+      mark(care("view"), view);
+      const sides = front ? ["Right","Left"] : ["Left","Right"];
+      const labels = ["Head",front ? "Chest":"Upper back",front ? "Abdomen":"Lower back",
+        front ? "Pelvis":"Buttocks", ...["arm","leg","foot"].flatMap(part => sides.map(side => side+" "+part))];
+      const previous = area.value;
+      area.replaceChildren(new Option("Choose an area", ""));
+      document.querySelectorAll("#body-map text").forEach((el,i) => el.textContent = sides[i]);
+      paths.forEach((path,i) => {
+        const label = labels[i];
+        area.add(new Option(label,label));
+        path.setAttribute("role","button");
+        path.setAttribute("tabindex","0");
+        path.setAttribute("aria-label",label);
+        path.onclick = () => { area.value = label; describePain(); };
+        path.onkeydown = e => {
+          if (e.key === "Enter" || e.key === " ") { e.preventDefault(); path.onclick(); }
+        };
+      });
+      if (labels.includes(previous)) area.value = previous;
+      if (previous && !area.value) describePain();
+      paths.forEach(path => path.setAttribute("aria-pressed", path.getAttribute("aria-label") === area.value));
+    }
+    choices(care("view"), ["Front","Back"], showBody);
+    showBody("Front");
+    area.onchange = describePain;
+    for (const [key, labels] of Object.entries({
+      intensity:["Mild","Moderate","Severe","Very severe"],
+      feeling:["Burning","Sharp","Aching","Throbbing"],
+      onset:["Just now","This morning","Yesterday","A few days ago"]
+    })) {
+      choices(care(key), labels, label => {
+        pain[key] = pain[key] === label ? "" : label;
+        mark(care(key),pain[key]);
+        describePain();
+      });
+    }
+    care("clear-pain").onclick = () => {
+      for (const key in pain) mark(care(key), pain[key] = "");
+      area.value = "";
+      showBody("Front");
+      editDraft("");
+    };
+
+    for (const [heading, items] of Object.entries({
+      "Position": {"Turn left":"Please turn me onto my left side.", "Turn right":"Please turn me onto my right side.",
+        "Sit up":"Please help me sit up.", "Lie down":"Please help me lie down.", "Pillow":"Please adjust my pillow.", "Blanket":"Please bring me a blanket."},
+      "Personal needs":{"Water":"Please bring me water.", "Toilet":"Please help me use the toilet.", "Too hot":"I feel too hot.", "Too cold":"I feel too cold.",
+        "Privacy":"I would like some privacy.", "Company":"Please stay with me."},
+      "Guide my helper":{"Higher":"A little higher, please.", "Lower":"A little lower, please.", "Stop":"Please stop.", "Just right":"That is perfect, thank you."}
+    })) {
+      const title = document.createElement("h3"), row = document.createElement("div");
+      title.textContent = heading;
+      row.className = "choices";
+      care("needs").append(title,row);
+      choices(row, Object.keys(items), label => {
+        document.querySelectorAll("#needs .choices").forEach(group => mark(group,label));
+        editDraft(items[label]);
+        care("care-review").scrollIntoView({block:"nearest"});
+      });
+    }
+
+    function markStatements() {
+      for (const btn of care("statements").children)
+        btn.setAttribute("aria-pressed", message.value.split("\n").includes(btn.textContent));
+    }
+    choices(care("statements"), [
+      "I communicate by typing.", "I can answer yes or no.", "Please give me time to respond.",
+      "Please ask one question at a time.", "Please speak directly to me."
+    ], label => {
+      const lines = message.value.split("\n").filter(Boolean);
+      const next = (lines.includes(label) ? lines.filter(line => line !== label) : [...lines,label]).join("\n");
+      if (next.length <= 500) editDraft(next);
+      else care("passport-status").textContent = "Please shorten your message first.";
+    });
+    care("save-passport").onclick = async function() {
+      this.disabled = true;
+      const saved = message.value;
+      try {
+        const res = await fetch("/passport", {method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify({message:saved})});
+        if (!res.ok) throw Error();
+        if (saved === drafts.passport) care("passport-status").textContent = saved.trim() ? "Card saved." : "Card cleared.";
+      } catch {
+        care("passport-status").textContent = "Could not save. Please try again.";
+      } finally { this.disabled = false; }
+    };
+    function reviewText() {
+      const text = message.value.trim();
+      if (!text) { care("care-status").textContent = "Choose an option or enter a message first."; message.focus(); }
+      return text;
+    }
+    care("present-passport").onclick = care("show-card").onclick = () => {
+      if (!reviewText()) return;
+      care("large-card").querySelector("p").textContent = care("translation").textContent || message.value;
+      care("large-card").showModal();
+    };
+    care("large-card").querySelector("button").onclick = () => care("large-card").close();
+    care("care-speak").onclick = async function() {
+      const text = reviewText();
       if (!text) return;
-      speakTranscriptBtn.disabled = true;
-      speakTranscriptBtn.textContent = "⏳ Speaking...";
+      resetPlayback();
+      const version = revision;
+      this.disabled = true;
+      care("care-status").textContent = "Preparing speech…";
       try {
-        await runSpeak(text, recordAudio, recordSpeakResult, recordError);
-      } catch (err) {
-        recordError.className = "result-banner err";
-        recordError.textContent = `❌ ${err.message || "Speak failed"}`;
-      } finally {
-        speakTranscriptBtn.disabled = false;
-        speakTranscriptBtn.textContent = "🔊 Speak This";
-      }
-    });
+        const res = await fetch("/translate-speak", {method:"POST",headers:{"Content-Type":"application/json"},
+          body:JSON.stringify({text,language_code:currentLanguage,source_language_code:"en-IN",emotion:"calm"})});
+        if (!res.ok) throw Error();
+        const data = await res.json();
+        if (version !== revision) return;
+        care("translation").textContent = data.translated_text;
+        care("show-card").textContent = "Show translation in large text";
+        care("care-call").textContent = "Copy translation to Call →";
+        care("care-status").textContent = "";
+        player.hidden = false;
+        await playFreshAudio(player,data.audio_url);
+      } catch {
+        if (version === revision) care("care-status").textContent = "Speech unavailable. Try again or show large text.";
+      } finally { if (version === revision) this.disabled = false; }
+    };
+    care("care-call").onclick = () => {
+      if (!reviewText()) return;
+      const text = care("translation").textContent || message.value;
+      if (callTextarea.value.trim() && callTextarea.value !== text && !confirm("Replace your current Call message?")) return;
+      callTextarea.value = text;
+      updateCharCount();
+      callResult.className = "result-banner";
+      callResult.textContent = "";
+      switchScreen("call");
+      window.scrollTo(0,0);
+    };
 
-    // EMERGENCY SOS (visible on Speak / Record / Setup, hidden on Call)
+    // EMERGENCY SOS (visible on Speak / Care / Setup, hidden on Call)
     const emergencyAudio = document.getElementById("emergency-audio");
     emergencyBtn.addEventListener("click", async () => {
       const text = "I need immediate help, please come now.";
@@ -1619,5 +1793,6 @@
     updateCharCount();
     switchScreen("call");
   </script>
+  {% endif %}
 </body>
 </html>

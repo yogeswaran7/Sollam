@@ -1,4 +1,3 @@
-import base64
 import json
 import os
 import threading
@@ -9,19 +8,13 @@ from typing import Any, Optional
 import requests
 from dotenv import load_dotenv
 from fastapi import FastAPI, File, Form, HTTPException, Request, UploadFile
-from fastapi.responses import HTMLResponse, JSONResponse
-from fastapi.staticfiles import StaticFiles
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
+
 from fastapi.templating import Jinja2Templates
 from pydantic import BaseModel
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 TEMPLATES_DIR = os.path.join(BASE_DIR, "templates")
-STATIC_DIR = os.path.join(BASE_DIR, "static")
-AUDIO_DIR = os.path.join(STATIC_DIR, "audio")
-OUTPUT_WAV = os.path.join(AUDIO_DIR, "output.wav")
-LOGS_DIR = os.path.join(BASE_DIR, "logs")
-CAREGIVER_LOG_FILE = os.path.join(LOGS_DIR, "caregiver_log.json")
-
 TRANSLATE_URL = "https://api.sarvam.ai/translate"
 STT_URL = "https://api.sarvam.ai/speech-to-text"
 
@@ -52,17 +45,34 @@ SPEAKER_MAP = {
     "bn-IN": "roopa_bn_conversational",
     "gu-IN": "pooja_gu_conversational",
     "pa-IN": "harpreet_pa_narration",
-    "or-IN": "debasish_or_narration",
+    "od-IN": "arnab_bn_conversation",
 }
 DEFAULT_SPEAKER = "ritu_hi_conversation"
 
 _log_lock = threading.Lock()
 
 load_dotenv(os.path.join(BASE_DIR, ".env"))
-os.makedirs(AUDIO_DIR, exist_ok=True)
+from accounts import DATA, install_accounts
 
 app = FastAPI(title="Sollam")
-app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
+install_accounts(app, SPEAKER_MAP)
+
+
+def user_dir(request):
+    path = os.path.join(DATA, request.state.user["id"])
+    os.makedirs(path, exist_ok=True)
+    return path
+
+
+@app.get("/static/audio/{filename}")
+def audio(request: Request, filename: str):
+    path = os.path.join(user_dir(request), filename)
+    if not filename.endswith(".wav") or not os.path.isfile(path):
+        raise HTTPException(404)
+    return FileResponse(path)
+
+
+
 templates = Jinja2Templates(directory=TEMPLATES_DIR)
 
 
@@ -112,18 +122,19 @@ def normalize_emotion(emotion: str) -> str:
 
 
 def resolve_speaker(language_code: str, speaker: Optional[str] = None) -> str:
-    """Look up the bulbul:v4-flash speaker for language_code, defaulting to ritu_hi_conversation."""
+    """Look up the bulbul:v4-pro speaker for language_code, defaulting to ritu_hi_conversation."""
     return SPEAKER_MAP.get(language_code, DEFAULT_SPEAKER)
 
 
 def synthesize_and_save(
+    request: Request,
     api_key: str,
     text: str,
     emotion: str,
     language_code: str,
     speaker: str,
 ) -> str:
-    """Call Bulbul TTS, save output.wav, and return the public static URL."""
+    """Call Bulbul TTS, save user audio, and return its URL."""
     emotion_map = {
         "happy": "<happy>",
         "joyful": "<happy>",
@@ -141,45 +152,29 @@ def synthesize_and_save(
     tag = emotion_map.get(emotion.lower(), "")
     tagged_text = f"{tag}{text}" if tag else text
 
-    response = requests.post(
-        "https://api.sarvam.ai/text-to-speech",
-        headers={"API-Subscription-Key": api_key},
-        json={
-            "text": tagged_text,
-            "target_language_code": language_code,
-            "speaker": speaker,
-            "model": "bulbul:v4-flash",
-            "enable_preprocessing": True
-        },
-        timeout=60
-    )
-    if not response.ok:
-        raise HTTPException(
-            status_code=502,
-            detail=f"TTS synthesis failed ({response.status_code}): {response.text}",
-        )
+    from sarvamai import SarvamAI
+    from sarvamai.play import save
 
-    audios = response.json().get("audios")
-    if not audios:
-        raise HTTPException(
-            status_code=502,
-            detail="TTS response did not contain audio data in 'audios'",
-        )
-
-    audio_bytes = base64.b64decode(audios[0])
-    os.makedirs(AUDIO_DIR, exist_ok=True)
-    with open(OUTPUT_WAV, "wb") as audio_file:
-        audio_file.write(audio_bytes)
-
-    return "/static/audio/output.wav"
+    filename = f"output_{uuid.uuid4().hex}.wav"
+    path = os.path.join(user_dir(request), filename)
+    try:
+        client = SarvamAI(api_subscription_key=api_key, timeout=90)
+        result = client.text_to_speech.convert(text=tagged_text, language_code=language_code,
+                                               speaker=speaker, model="bulbul:v4-pro")
+        save(result, path)
+        if not os.path.getsize(path):
+            raise ValueError("Empty audio")
+    except Exception as exc:
+        raise HTTPException(502, "Speech synthesis failed") from exc
+    return f"/static/audio/{filename}"
 
 
-def read_caregiver_entries() -> list[dict[str, str]]:
+def read_caregiver_entries(path) -> list[dict[str, str]]:
     """Read stored caregiver log entries safely from disk."""
-    if not os.path.exists(CAREGIVER_LOG_FILE):
+    if not os.path.exists(path):
         return []
     try:
-        with open(CAREGIVER_LOG_FILE, "r", encoding="utf-8") as log_file:
+        with open(path, "r", encoding="utf-8") as log_file:
             data = json.load(log_file)
             return data if isinstance(data, list) else []
     except (json.JSONDecodeError, OSError):
@@ -189,7 +184,7 @@ def read_caregiver_entries() -> list[dict[str, str]]:
 @app.get("/", response_class=HTMLResponse)
 def index(request: Request) -> HTMLResponse:
     """Serve the Sollam web interface."""
-    return templates.TemplateResponse(request=request, name="index.html")
+    return templates.TemplateResponse(request=request, name="index.html", context={"profile": request.state.user})
 
 
 @app.post("/speak")
@@ -227,19 +222,6 @@ async def speak(request: Request):
         tag = emotion_tag_map.get(emotion, "")
         tagged_text = tag + text if tag else text
 
-        speaker_map = {
-            "Tamil": "gokul_ta_narration",
-            "Hindi": "ritu_hi_conversation",
-            "Telugu": "kavitha_te_narration",
-            "Kannada": "chaitra_kn_narration",
-            "Malayalam": "anagha_ml_companion",
-            "Marathi": "ritu_mr_narration",
-            "Bengali": "roopa_bn_conversational",
-            "Gujarati": "pooja_gu_conversational",
-            "Punjabi": "harpreet_pa_narration",
-            "Odia": "arnab_bn_conversation",
-        }
-
         language_code_map = {
             "Tamil": "ta-IN",
             "Hindi": "hi-IN",
@@ -253,10 +235,8 @@ async def speak(request: Request):
             "Odia": "od-IN",
         }
 
-        speaker = speaker_map.get(language, "ritu_hi_conversation")
         language_code = language_code_map.get(language, "hi-IN")
-
-        print(f"[SPEAK] text={repr(tagged_text)} lang={language_code} speaker={speaker}")
+        speaker = resolve_speaker(language_code)
 
         from sarvamai import SarvamAI
         from sarvamai.play import save
@@ -264,8 +244,7 @@ async def speak(request: Request):
         client = SarvamAI(api_subscription_key=api_key, timeout=90)
 
         filename = f"output_{uuid.uuid4().hex[:8]}.wav"
-        os.makedirs(AUDIO_DIR, exist_ok=True)
-        audio_path = os.path.join(AUDIO_DIR, filename)
+        audio_path = os.path.join(user_dir(request), filename)
 
         response = client.text_to_speech.convert(
             text=tagged_text,
@@ -283,8 +262,6 @@ async def speak(request: Request):
         if file_size == 0:
             return JSONResponse({"error": "Audio file is empty."}, status_code=500)
 
-        print(f"[SPEAK] saved {audio_path} size={file_size}")
-
         return JSONResponse({
             "audio_url": f"/static/audio/{filename}",
             "emotion": emotion,
@@ -298,7 +275,7 @@ async def speak(request: Request):
 
 
 @app.post("/translate-speak")
-def translate_speak(payload: TranslateSpeakRequest) -> dict[str, Any]:
+def translate_speak(request: Request, payload: TranslateSpeakRequest) -> dict[str, Any]:
     """Translate text to target language and synthesize speech via Bulbul."""
     text = payload.text.strip()
     if not text:
@@ -334,6 +311,7 @@ def translate_speak(payload: TranslateSpeakRequest) -> dict[str, Any]:
         )
 
     audio_url = synthesize_and_save(
+        request,
         api_key,
         translated_text,
         emotion,
@@ -442,7 +420,7 @@ async def call_for_me(request: Request):
 
 
 @app.post("/caregiver-log")
-def add_caregiver_log(payload: CaregiverLogRequest) -> dict[str, str]:
+def add_caregiver_log(request: Request, payload: CaregiverLogRequest) -> dict[str, str]:
     """Append an expression entry to logs/caregiver_log.json."""
     raw_text = payload.text if payload.text is not None else (payload.note or "")
     text = raw_text.strip()
@@ -460,21 +438,22 @@ def add_caregiver_log(payload: CaregiverLogRequest) -> dict[str, str]:
     if payload.category and payload.category.strip():
         entry["category"] = payload.category.strip()
 
+    path = os.path.join(user_dir(request), "caregiver_log.json")
     with _log_lock:
-        os.makedirs(LOGS_DIR, exist_ok=True)
-        entries = read_caregiver_entries()
+        entries = read_caregiver_entries(path)
         entries.append(entry)
-        with open(CAREGIVER_LOG_FILE, "w", encoding="utf-8") as log_file:
+        with open(path, "w", encoding="utf-8") as log_file:
             json.dump(entries, log_file, indent=2, ensure_ascii=False)
 
     return {"status": "logged"}
 
 
 @app.get("/caregiver-log")
-def get_caregiver_log() -> list[dict[str, str]]:
+def get_caregiver_log(request: Request) -> list[dict[str, str]]:
     """Return the last 20 caregiver log entries."""
+    path = os.path.join(user_dir(request), "caregiver_log.json")
     with _log_lock:
-        entries = read_caregiver_entries()
+        entries = read_caregiver_entries(path)
     return entries[-20:]
 
 

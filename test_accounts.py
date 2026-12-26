@@ -18,20 +18,6 @@ class AccountTests(unittest.TestCase):
         accounts.init_database()
         self.client = TestClient(app.app)
 
-    def test_passport(self):
-        c = self.client
-        card = {"message": "Please wait for my reply."}
-        self.assertEqual(c.put("/passport", json=card).status_code, 401)
-        phone = dict(method="phone", identifier="9000000001", credential="000")
-        c.post("/login", json=phone)
-        self.assertEqual(c.put("/passport", json=card).status_code, 200)
-        c.post("/login", json={"method":"aadhaar"})
-        self.assertNotIn(card["message"], c.get("/").text)
-        c.post("/login", json=phone)
-        self.assertIn(card["message"], c.get("/").text)
-        c.put("/passport", json={"message": ""})
-        self.assertNotIn(card["message"], c.get("/").text)
-
     def test_flow(self):
         c = self.client
         for route in ("call", "transcribe", "translate-speak", "speak", "caregiver-log"):

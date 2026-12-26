@@ -1,39 +1,44 @@
 # Sollam · சொல்லம்
 
-**Sollam helps people who find speaking difficult say what they mean in ten Indian languages. When the person they need is somewhere else, Sollam can make a phone call on their behalf.**
+**Sollam is an augmentative and alternative communication (AAC) web app for people who find speech difficult.** In ten Indian languages, people can choose how a message sounds, make a phone call, follow a conversation or show someone what they need.
 
 Built by Yogeswaran Vasu for the Sarvam Year-End Hackathon 2026 · Beta Testers
 
-## Call for Me · When a text might go unread
+## What you can do with Sollam
 
-Imagine needing help at home. You can type, but you can’t speak on the phone. You’ve sent your sister a message. She’s in the next room with her phone in her pocket and hasn’t seen it.
+| When you want to… | Open | How it works |
+|---|---|---|
+| Say something with feeling | **Speak · Voice Comparison** | Hear the same words in two tones, choose the one that feels right and save that recording. |
+| Write in English and speak in another language | **Speak · Translate** | Read the translation first, then play it aloud or show it in large text. |
+| Reach someone by phone | **Call · Call for Me** | Choose a contact or enter a number. A Sarvam voice agent calls on your behalf and reads your message if the person answers. |
+| Ask for help without typing | **SOS** | Send a preset call request to one trusted contact. A five-second countdown gives you time to cancel. |
+| Follow a conversation across languages | **Care · Live Conversation** | Read captions or transcribe a short recording. See the original alongside the translation, then type a reply to show or speak. |
+| Explain where it hurts | **Care · Pain Map** | Select the painful area, describe the pain and review the message before sharing it. |
+| Introduce yourself on your own terms | **Care · Communication Cards** | Show a personal introduction, a hospital card for a visit or a custom card for another situation. |
+| Say a familiar phrase quickly | **Speak · My phrases & quick replies** | Replay frequently used recordings, show a silent answer or print a reply board. |
+| Prepare for a connection loss | **Speak · Offline Essentials** | Download six spoken replies while online and open the saved board independently. |
+| Set up the app once | **Settings** | Choose a language, adjust text size, save up to four contacts and designate one for SOS. |
 
-**A ringing phone gives you another chance to get her attention.** If she answers, a Sarvam Samvaad voice agent can tell her who needs help and read your message aloud. You don’t have to find someone else to make the call for you.
+## Speak · Choosing how “I’m proud of you” sounds
 
-### When you can type a message
+Imagine Ravi, a Tamil-speaking father who finds speech difficult after a stroke. His daughter walks in with news. She got the job. Before Ravi finishes typing, someone else tells her, “Appa is very happy.”
 
-Open **Call**, choose a saved contact or enter a number, and write what you want them to hear. You can be specific about where you are and what would help.
-
-> “Anu, I’m by the front door. I can’t get up. Please come here.”
-
-### When typing takes too long
-
-Choose one trusted **SOS contact** in Settings ahead of time. Tapping **SOS** shows who will be called and starts a five-second countdown. You can send immediately or cancel before the countdown ends. If it runs out, Sollam requests a call with this preset message.
-
-> “I need immediate help. Please check on me now.”
-
-**“Call requested” doesn’t mean someone answered or heard the message.** SOS contacts the person you chose. It does not dispatch emergency services or guarantee help. The request requires a connection and a configured voice agent.
-
-## A call to say “I’m proud of you”
-
-Imagine Ravi, a Tamil-speaking father who finds speech difficult after a stroke. His daughter calls to say she got the job. He knows exactly what he wants to say.
+Here’s what Ravi wanted to say himself.
 
 > **உன்னை நினைத்து எனக்குப் பெருமையாக இருக்கிறது.**<br>
 > I’m proud of you.
 
-By the time he finishes typing, someone else has told her, “Appa is very happy.”
+With **Voice Comparison**, Ravi can hear the sentence in Calm and Warm, pick the delivery he likes and play it for his daughter. If he saves that version, he can say it again with one tap.
 
-With Sollam, Ravi can write his own message, listen to two deliveries, and choose the one he wants his daughter to hear. He can play it when she gets home or ask a voice agent to call her. This fictional example illustrates the design goal behind Sollam, an augmentative and alternative communication (AAC) web app.
+## Call for Me · When a text might go unread
+
+Imagine you need help at home. You can type, but speaking on the phone is difficult. Your sister hasn’t seen your text. A ringing phone gives you another chance to get her attention.
+
+> “Anu, I’m by the front door. I can’t get up. Please come here.”
+
+With **Call for Me**, you write exactly what you want Anu to hear. If she answers, the voice agent identifies who the call is for and reads your words. If typing takes too long, **SOS** uses the preset message “I need immediate help. Please check on me now.”
+
+**A call request doesn’t confirm an answer or delivery.** SOS calls the contact you selected. It does not dispatch emergency services.
 
 ## Does it work?
 
@@ -105,10 +110,11 @@ That choice extends to silence. At a pharmacy, the person can show just the tran
 
 ## Polish
 
-- **Speak** starts on Calm. Choose a feeling, type in your preferred language and play the message. Speak and Call keep the selected feeling on this browser until you change it. Save a clip to replay it from the same browser. The quick reply board also works as large text and can be printed.
-- **Call** lets you choose from four locally saved contacts or enter a number. Sollam requests an outbound voice-agent call. A submitted request does not confirm the person answered.
-- **Care** includes the Pain Map, Communication Card and Live Conversation. The pain map turns selections into an editable message. Personal, hospital and custom cards can be shown full screen. Age is optional on each card. Phone numbers and contacts are never added automatically. Conversations support browser captions, short recordings, typed messages and spoken replies.
-- **Settings** holds language, persona, text size, contacts and account controls. About Sollam is at the bottom. One optional SOS contact receives a call request after a five-second countdown. Cancel before it completes to prevent the request.
+### Preferences and privacy
+
+Speak and Call start on Calm and remember your selected feeling in this browser until you change it. Settings keeps language, persona, text size, contacts and account controls together. Larger text and high contrast are available from the header.
+
+Communication cards open full screen so the reader sees the selected card. Age is optional on each card. Phone numbers and contacts are never added automatically.
 
 ### Keep a voice ready
 

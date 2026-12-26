@@ -1,12 +1,30 @@
 # Sollam · சொல்லம்
 
-**Sollam helps people who find speaking difficult choose their words, decide how they should sound, and take part in conversations in ten Indian languages.**
+**Sollam helps people who find speaking difficult say what they mean in ten Indian languages. When the person they need is somewhere else, Sollam can make a phone call on their behalf.**
 
 Built by Yogeswaran Vasu for the Sarvam Year-End Hackathon 2026 · Beta Testers
 
-**[Try the main flow](#does-it-work) · [Sarvam depth](#sarvam-depth) · [Usefulness](#usefulness) · [Originality](#originality) · [Polish](#polish) · [Local setup](#run-locally)**
+## Call for Me · When a text might go unread
 
-## A moment worth building for
+Imagine needing help at home. You can type, but you can’t speak on the phone. You’ve sent your sister a message. She’s in the next room with her phone in her pocket and hasn’t seen it.
+
+**A ringing phone gives you another chance to get her attention.** If she answers, a Sarvam Samvaad voice agent can tell her who needs help and read your message aloud. You don’t have to find someone else to make the call for you.
+
+### When you can type a message
+
+Open **Call**, choose a saved contact or enter a number, and write what you want them to hear. You can be specific about where you are and what would help.
+
+> “Anu, I’m by the front door. I can’t get up. Please come here.”
+
+### When typing takes too long
+
+Choose one trusted **SOS contact** in Settings ahead of time. Tapping **SOS** shows who will be called and starts a five-second countdown. You can send immediately or cancel before the countdown ends. If it runs out, Sollam requests a call with this preset message.
+
+> “I need immediate help. Please check on me now.”
+
+**“Call requested” doesn’t mean someone answered or heard the message.** SOS contacts the person you chose. It does not dispatch emergency services or guarantee help. The request requires a connection and a configured voice agent.
+
+## A call to say “I’m proud of you”
 
 Imagine Ravi, a Tamil-speaking father who finds speech difficult after a stroke. His daughter calls to say she got the job. He knows exactly what he wants to say.
 
@@ -32,6 +50,10 @@ Use a signed-in profile with Tamil selected in **Settings** and a configured `SA
 | 5. Reuse | Tap **Use this version**, then **Save this voice message**. Open **My phrases & quick replies** and tap the saved request. | The chosen recording plays from this browser without another synthesis request. |
 
 **If translation fails**, the original draft stays available. Tap **Show large text** to continue communicating. If the message is already in Tamil, use **Speak for Me** directly.
+
+### Try Call for Me with a consenting listener
+
+With `SAMVAAD_API_KEY` and the agent configured, agree on a test call with a friend. Use **Call** and type “This is a Sollam demo. I’ll meet you at the blue gate at five.” Ask your friend what time and place they heard. That checks whether the message reached a listener beyond the app’s request status. Leave SOS out of the demo.
 
 ### One phone, two languages
 

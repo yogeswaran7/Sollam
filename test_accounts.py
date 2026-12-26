@@ -125,3 +125,34 @@ class AccountTests(unittest.TestCase):
             self.assertEqual(c.get(url).content, b"demo")
             self.register(route[1:])
             self.assertEqual(c.get(url).status_code, 404)
+
+    @patch.dict("os.environ", SARVAM_API_KEY="mock")
+    @patch("app.requests.post")
+    @patch("sarvamai.SarvamAI")
+    @patch("sarvamai.play.save", side_effect=lambda result, path: Path(path).write_bytes(b"demo"))
+    def test_tamil_translation_and_delivery(self, save, sdk, post):
+        self.register()
+        post.return_value.json.return_value = {"translated_text": "தண்ணீர் வேண்டும்"}
+        for emotion, tag in [("calm", ""), ("urgent", "<fear>"), ("warm", "<happy>"),
+                             ("joyful", "<happy>"), ("sad", "<sad>"), ("playful", "<happy>")]:
+            with self.subTest(emotion=emotion):
+                payload = dict(text="I need water", source_language_code="en-IN",
+                               language_code="ta-IN", emotion=emotion)
+                response = self.client.post("/translate-speak", json=payload)
+                self.assertEqual(response.status_code, 200)
+                self.assertEqual(post.call_args.kwargs["json"]["input"], payload["text"])
+                self.assertEqual(response.json()["translated_text"], "தண்ணீர் வேண்டும்")
+                sdk.return_value.text_to_speech.convert.assert_called_with(
+                    text=tag+"தண்ணீர் வேண்டும்", language_code="ta-IN",
+                    speaker="gokul_ta_narration", model="bulbul:v4-pro")
+                self.assertEqual(self.client.get(response.json()["audio_url"]).content, b"demo")
+
+    @patch.dict("os.environ", SARVAM_API_KEY="mock")
+    @patch("app.requests.post")
+    @patch("sarvamai.SarvamAI")
+    def test_missing_translation_skips_speech(self, sdk, post):
+        self.register()
+        post.return_value.json.return_value = {"translated_text": " "}
+        result = self.client.post("/translate-speak", json={"text": "I need water"})
+        self.assertEqual(result.status_code, 502)
+        sdk.assert_not_called()

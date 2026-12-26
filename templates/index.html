@@ -37,15 +37,28 @@
 
     body {min-height:100vh;min-height:100dvh}
     html:has(body.hi-contrast) {background:#0d1117;color-scheme:dark}
-    #identity-card {border:1px solid var(--border);border-top:6px solid var(--accent);border-radius:20px;padding:24px;background:var(--card);box-shadow:0 8px 28px #0001;overflow-wrap:anywhere}
-    #identity-card header {display:flex;align-items:center;gap:12px;font-weight:700}
-    #identity-card header b {background:var(--accent-soft);color:var(--text-primary);border-radius:50%;padding:12px}
-    #identity-card p {font-size:1.38em;line-height:1.5;white-space:pre-wrap;margin:20px 0}
-    #identity-card footer {border-top:1px solid var(--border);padding-top:12px;color:var(--text-secondary)}
+     .identity-card {border:1px solid var(--border);border-top:6px solid var(--accent);border-radius:20px;padding:24px;background:var(--card);box-shadow:0 8px 28px #0001;overflow-wrap:anywhere}
+     .identity-card header {display:flex;align-items:center;gap:12px;font-weight:700}
+     .identity-card header b {background:var(--accent-soft);color:var(--text-primary);border-radius:50%;padding:12px}
+     .identity-card p {font-size:1.38em;line-height:1.5;white-space:pre-wrap;margin:20px 0}
+     .identity-card footer {border-top:1px solid var(--border);padding-top:12px;color:var(--text-secondary)}
     #card-editor textarea,#first-card {font:inherit;width:100%;margin:10px 0}
     #passport {padding:0;border:none;background:transparent}
     #passport button {width:100%}
     #card-editor summary,#about summary {cursor:pointer;padding:14px;font-weight:600}
+    #about p {text-align:left;line-height:1.6;margin:14px 0}
+    #screen-care:has(#passport:not([hidden])) .hero-subtext {display:none}
+    #card-fields {display:grid;gap:14px;margin:18px 0}
+    #card-fields dt,#card-kind {font-weight:700;font-size:.85em;color:var(--text-secondary)}
+    #card-fields dd {white-space:pre-wrap;font-size:1.18em;line-height:1.5;margin:4px 0 0}
+     .identity-card header {font-size:1.3em;margin:12px 0}
+     .identity-card.hospital {border-top-color:#168579}
+    #passport :is(select,input[type=text],textarea) {width:100%;min-height:52px;padding:12px;border-radius:12px;font:inherit;color:var(--text-primary);background:var(--input-bg);border:1px solid var(--input-border)}
+    #card-editor label:not([hidden]) {display:block;margin-top:12px}
+    #passport #present-passport,#passport #save-passport {background:var(--pill-active-bg);color:var(--pill-active-text)}
+    #present-card {background:var(--bg);color:var(--text-primary);border:0;width:100%;height:100%;max-width:none;max-height:none;padding:5vh 4vw}
+    #present-card article {max-width:720px;margin:auto;font-size:1.2em}
+    #present-card button {display:block;margin:18px auto;min-height:60px;width:min(100%,720px);font:inherit;border-radius:16px;background:var(--pill-active-bg);color:var(--pill-active-text)}
     #about {display:block;text-align:center;padding-bottom:56px}
     body.large-text {
       font-size: 20px;
@@ -533,9 +546,6 @@
       color: #e6edf3;
     }
 
-    details.emotion-picker {display:block}
-    .emotion-picker summary {cursor:pointer;font-weight:700;font-size:1.12em}
-    .emotion-picker summary span {display:inline-block;color:var(--text-secondary);font-size:.88em;margin-left:8px;font-weight:500}
     .emotion-options {display:grid;gap:8px;grid-template-columns:1fr 1fr;margin-top:14px}
     .emotion-options button,#choose-sos button,#sos-choice button {font:inherit;min-height:56px;border-radius:12px;background:var(--input-bg);color:var(--text-primary);border:1px solid var(--border);padding:10px}
     .emotion-options [aria-pressed=true],#sos-choice #confirm-sos {background:var(--pill-active-bg);color:var(--pill-active-text)}
@@ -621,6 +631,9 @@
       color: #B3261E;
     }
 
+    .message-actions {display:grid;grid-template-columns:1fr 1fr;gap:10px}
+    #spoken-preview {font-size:1.25em;line-height:1.5;overflow-wrap:anywhere}
+    #large-card p {overflow-wrap:anywhere}
     .speak-result {
       display: none;
       flex-direction: column;
@@ -693,6 +706,10 @@
     .chatting #care-back {width:auto}
     .chatting .hero-subtext {display:none}
     #screen-care.chatting #care-back {order:-1;align-self:flex-start;background:transparent;border:0;min-height:44px;padding:4px}
+    #conversation label {min-width:0;font-weight:600}
+    #conversation select {width:100%;margin-top:6px}
+    #dialogue p {overflow-wrap:anywhere;min-width:0}
+    #dialogue p span {display:block;font-size:.82em;margin-bottom:6px}
     #conversation {padding:14px;gap:10px}
     .chat-row {display:grid;grid-template-columns:1fr 1fr;gap:8px}
     #conversation :is(button,select) {min-height:50px;padding:8px;border-radius:12px}
@@ -810,20 +827,25 @@
     .nav-tab.active {
       color: #C44D34;
     }
+    #speech-wave:not(.playing) {display:none}
     #my-board {display:block}
     #my-board summary {cursor:pointer;font-weight:700;font-size:1.12em}
-    #my-board button,#save-clip,#response-card button {min-height:64px;border:1px solid var(--input-border);border-radius:14px;padding:10px;background:var(--input-bg);color:var(--text-primary);font:inherit;overflow-wrap:anywhere}
+    #compare button,.message-actions button,#my-board button,#save-clip,#response-card button {min-height:64px;border:1px solid var(--input-border);border-radius:14px;padding:10px;background:var(--input-bg);color:var(--text-primary);font:inherit;overflow-wrap:anywhere}
     #my-board small {display:block;color:var(--text-secondary);font-size:.85em}
     #response-grid,#clips>div {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:10px 0}
     #clips>div {grid-template-columns:minmax(0,1fr) auto}
     #clips button:first-child {text-align:left;font-weight:600}
+    #my-board .pack, #compare {margin:12px 0;padding:12px;border:1px solid var(--input-border);border-radius:16px}
+    .pack button, #compare button, #compare select, #compare audio {width:100%;margin-top:8px}
+    #compare summary {cursor:pointer;font-weight:700;padding:10px 0}
+    #compare select {font:inherit;background:var(--input-bg);color:var(--text-primary);min-height:54px;border-radius:12px;padding:8px}
     #clip-player,#print-board {width:100%}
     #response-card {width:min(94vw,680px);text-align:center;border:0;border-radius:22px;background:var(--card);color:var(--text-primary);overflow-wrap:anywhere;font-size:1.5em}
     #response-card strong {font-size:1.7em}
     #response-card::backdrop {background:#000a}
     @media print {
       body>*:not(main),main>*:not(#screen-speak),#screen-speak>*:not(#my-board),
-      #my-board>p,#my-board>audio,#print-board,#clips button:last-child {display:none!important}
+      #my-board .pack,#my-board>p,#my-board>audio,#print-board,#clips button:last-child {display:none!important}
       main.app-shell {max-width:none;padding:0}
       #my-board,#my-board * {background:white!important;color:black!important}
       #my-board button {border:2px solid black;font-size:18pt;break-inside:avoid}
@@ -1055,10 +1077,10 @@
         </div>
       </div>
 
-      <details class="card emotion-picker">
-        <summary>Emotion <span>Calm / Peaceful</span></summary>
+      <div class="card emotion-picker" role="group" aria-label="Emotion">
+        <strong>Emotion</strong>
         <div class="emotion-options"></div>
-      </details>
+      </div>
 
       <div class="card">
         <p class="card-label">2. YOUR MESSAGE</p>
@@ -1079,37 +1101,62 @@
 
       <details class="card" id="my-board">
         <summary>My phrases &amp; quick replies<span id="clip-total"></span></summary>
-        <p>Tap a saved phrase to hear it again.</p>
-        <div id="clips"></div>
+        <p>Most played first. Tap a phrase to replay its saved voice.</p>
         <p id="board-note" role="status"></p>
         <audio controls hidden id="clip-player"></audio>
-        <strong>Quick replies</strong><small>Tap to show large text. Choose Speak to read it aloud.</small>
+        <div id="clips"></div>
+        <strong>Quick replies</strong><small>Tap to show large text. Choose Speak to hear it. Offline voices use Calm.</small>
         <div id="response-grid"></div>
+        <details class="pack">
+          <summary>Offline essentials</summary>
+          <p id="pack-info" role="status"></p>
+          <small>Prepare these six quick replies in Calm. Each missing voice uses one Sarvam request.</small>
+          <button id="prepare-pack">Prepare voices</button>
+          <button id="export-pack" hidden>Download offline board</button>
+          <small>Open the downloaded HTML file in a browser without signing in. Anyone with the file can play these six replies.</small>
+          <button id="remove-pack" hidden>Remove voices from browser</button>
+        </details>
         <button id="print-board">Print board with saved phrases</button>
       </details>
       <dialog id="response-card"><strong></strong><p></p>
         <div role="status"></div><audio controls hidden></audio>
         <form method="dialog"><button>Close</button><button type="button" id="say-response">Speak</button></form></dialog>
-      <details class="card emotion-picker">
-        <summary>Emotion <span>Calm / Peaceful</span></summary>
+      <div class="card emotion-picker" role="group" aria-label="Emotion">
+        <strong>Emotion</strong>
         <div class="emotion-options"></div>
-      </details>
+      </div>
 
       <div class="card">
         <p class="card-label">YOUR MESSAGE</p>
         <div class="h-scroll" data-phrases-row="speak"></div>
-        <textarea id="speak-textarea" class="msg-textarea" placeholder="Type what you want to say..."></textarea>
+        <textarea aria-label="Your message" dir="auto" id="speak-textarea" class="msg-textarea" placeholder="Type what you want to say..."></textarea>
         <button id="speak-btn" type="button" class="cta-btn">🔊 Speak for Me</button>
+        <div class="message-actions">
+          <button type="button" id="prepare-translation">Translate English</button>
+          <button type="button" id="show-draft">Show large text</button>
+        </div>
         <div id="speak-error" class="result-banner" role="alert"></div>
         <div id="speak-result" class="speak-result" aria-live="polite">
-          <div class="waveform" aria-hidden="true">
+          <div class="waveform" aria-hidden="true" id="speech-wave">
             <div class="wave-bar"></div>
             <div class="wave-bar"></div>
             <div class="wave-bar"></div>
             <div class="wave-bar"></div>
             <div class="wave-bar"></div>
           </div>
-          <audio id="speak-audio" controls autoplay></audio>
+          <p id="spoken-preview" dir="auto" hidden></p>
+          <strong id="original-tone"></strong>
+          <audio id="speak-audio" controls></audio>
+          <details id="compare">
+            <summary>Compare how this sounds</summary>
+            <label>Same words, different feeling
+              <select id="other-tone"></select>
+            </label>
+            <button id="compare-play">Hear this version</button>
+            <p id="compare-status" role="status"></p>
+            <audio id="other-audio" hidden controls></audio>
+            <button id="use-tone" hidden>Use this version</button>
+          </details>
           <button id="save-clip">Save this voice message</button>
           <small>Text and audio stay in this browser after sign-out. Use a private device.</small>
         </div>
@@ -1151,25 +1198,34 @@
         <button id="clear-pain">Clear selections</button>
       </div>
       <div id="passport" class="card" hidden>
-        <article id="identity-card">
-          <header><b aria-hidden="true">S</b><span id="card-name"></span></header>
-          <p dir="auto" id="card-copy"></p>
-          <footer id="card-language"></footer>
-        </article>
+        <label for="card-select">Choose a card</label>
+        <select id="card-select"></select>
+        <article class="identity-card" id="identity-card"></article>
         <button id="present-passport">Show full screen</button>
         <details id="card-editor">
-          <summary>Edit my card</summary>
-          <label for="card-text">How should people communicate with you?</label>
-          <textarea id="card-text" rows="5" maxlength="500"></textarea>
-          <button id="save-passport">Save card</button>
-          <span role="status" id="passport-status"></span>
+          <summary>Edit card</summary>
+          <form id="card-form">
+            <label id="title-field">Card name<input id="card-title" type="text" maxlength="60" placeholder="For example, At the pharmacy"></label>
+            <label><span id="message-label"></span><textarea id="card-text" rows="3" maxlength="500" required></textarea></label>
+            <label><span id="details-label"></span><textarea id="card-details" rows="2" maxlength="300"></textarea></label>
+            <label>How to communicate with me<textarea id="card-request" rows="2" maxlength="300"></textarea></label>
+            <label><input type="checkbox" id="card-age"> Include my age on this card</label>
+            <p>Saved with your account. Only include details you want someone else to see.</p>
+            <button id="save-passport" type="submit">Save card</button>
+            <button id="cancel-card" type="button">Cancel</button>
+          </form>
         </details>
+        <span role="status" id="passport-status"></span>
+        <button id="create-card">+ Create new card</button>
+        <button id="delete-card">Delete card</button>
+        <dialog id="present-card"><form method="dialog"><button>Close</button></form></dialog>
       </div>
       <div id="conversation" class="card" hidden>
         <div class="chat-row">
-          <select id="caption-lang" aria-label="Spoken language"></select>
-          <button id="clear-chat">Clear chat</button>
+          <label>My language<select id="my-chat-lang"></select></label>
+          <label>Their language<select id="caption-lang"></select></label>
         </div>
+        <small id="chat-direction" aria-live="polite"></small>
         <div class="chat-row" id="modes">
           <button id="live-mode" aria-pressed="true">Live captions</button>
           <button id="clip-mode" aria-pressed="false">Short recording</button>
@@ -1179,13 +1235,16 @@
         <p id="listen-status" role="status"></p>
         <div id="dialogue" role="log" aria-label="Conversation"></div>
         <p id="interim"></p>
-        <textarea rows="2" id="reply" aria-label="Message" placeholder="Type a reply or pass the phone"></textarea>
+        <textarea rows="2" maxlength="2000" id="reply" aria-label="Message" placeholder="Type a reply or pass the phone"></textarea>
         <div class="chat-row">
           <button id="display-reply">Show big</button>
           <button id="mine">🔊 Speak reply</button>
         </div>
         <p id="reply-status" role="status"></p>
-        <button id="theirs">Add as their message</button>
+        <div class="chat-row">
+          <button id="theirs">Add their message</button>
+          <button id="clear-chat">Clear chat</button>
+        </div>
       </div>
       <div class="card" id="care-review" hidden>
         <label for="care-text">My message in English</label>
@@ -1270,7 +1329,11 @@
       </div>
       <details id="about">
         <summary>About Sollam · சொல்லம்</summary>
-        <p>Sollam helps you speak typed messages, follow conversations and show others how to communicate with you.</p>
+        <p><strong>When speech is difficult, a person still has something to say.</strong></p>
+        <p>Sollam is a communication aid for people who cannot speak or whose speech is hard to understand. That can include people living with ALS or Parkinson’s, stroke survivors and nonspeaking autistic people.</p>
+        <p>“I need you” can mean affection or an urgent request. Type the words, choose the feeling and hear them in one of ten Indian languages with Sarvam’s Bulbul voice model.</p>
+        <p>At a hospital, show a card explaining why you came and how you answer questions. At home, call someone with a typed message. When you speak different languages, Live Conversation translates captions and replies so you can take turns on one phone.</p>
+        <p>Sollam uses Sarvam for speech, translation, transcription and voice calls. You decide what to share and when to speak.</p>
         <p>Built by Yogeswaran Vasu for the Sarvam Year-End Hackathon 2026.</p>
       </details>
     </section>
@@ -1336,7 +1399,15 @@
     const profile = {{ profile | tojson }};
     let currentLanguage = profile.language;
     let currentPersona = profile.persona;
-    let currentEmotion = "calm";
+    const emotionKey = "sollam-tone-" + profile.id;
+    let currentEmotion = EMOTIONS.find(e=>e.id===localStorage.getItem(emotionKey))?.id || "calm";
+    function selectEmotion(id) {
+      currentEmotion = id;
+      localStorage.setItem(emotionKey,id);
+      document.querySelectorAll(".emotion-options button").forEach(button=>{
+        button.setAttribute("aria-pressed",button.dataset.tone===id);
+      });
+    }
     let patientName = profile.name;
     let largeText = localStorage.getItem("sollam_large_text") === "1";
     let highContrast = localStorage.getItem("sollam_high_contrast") === "1";
@@ -1437,7 +1508,7 @@
 
     function switchScreen(name) {
       if (currentScreen === "care" && name !== "care") {stopListening(); resetPlayback();}
-      if (currentScreen === "speak" && name !== "speak") {stopClip(); speakAudio.pause();}
+      if (currentScreen === "speak" && name !== "speak") {stopClip(); clearSpeech();}
       if (name !== "care") document.body.append(emergencyBtn);
       else if (tool === "conversation") care("care-toolbar").append(emergencyBtn);
       currentScreen = name;
@@ -1489,7 +1560,9 @@
 
           btn.addEventListener("click", () => {
             currentLanguage = lang.code;
-            captionLang.value = currentLanguage;
+            clearSpeech();
+            myChatLang.value = captionLang.value = currentLanguage;
+            updateDirection();
             renderResponses();
             resetPlayback();
             saveProfile();
@@ -1527,27 +1600,20 @@
     function renderEmotions() {
       for (const menu of document.querySelectorAll(".emotion-picker")) {
         const options = menu.querySelector(".emotion-options");
-        menu.querySelector("span").textContent = EMOTIONS.find(e=>e.id===currentEmotion).label;
+
         options.replaceChildren();
         for (const option of EMOTIONS) {
           const button = document.createElement("button");
+          button.dataset.tone = option.id;
           button.textContent = option.label;
           button.setAttribute("aria-pressed",option.id===currentEmotion);
           button.onclick = () => {
-            currentEmotion = option.id;
-            menu.open = false;
-            menu.querySelector("summary").focus();
-            renderEmotions();
+            if (currentEmotion === option.id) return;
+            clearSpeech();
+            selectEmotion(option.id);
           };
           options.append(button);
         }
-      }
-    }
-
-    function restoreCalm(previous) {
-      if (currentEmotion === previous) {
-        currentEmotion = "calm";
-        renderEmotions();
       }
     }
 
@@ -1577,6 +1643,7 @@
               callTextarea.focus();
             } else {
               speakTextarea.value = phrase;
+              clearSpeech();
               speakTextarea.focus();
             }
           });
@@ -1640,7 +1707,6 @@
         ? `${text}`
         : text;
 
-      const callEmotion = currentEmotion;
       callBtn.disabled = true;
       callBtn.textContent = "⏳ Calling...";
       callResult.className = "result-banner";
@@ -1667,7 +1733,6 @@
 
         callResult.className = "result-banner ok";
         callResult.textContent = "Call requested.";
-        restoreCalm(callEmotion);
       } catch (err) {
         callResult.className = "result-banner err";
         callResult.textContent = `❌ ${err.message || "Call failed"}`;
@@ -1714,11 +1779,30 @@
       if (clipURL) URL.revokeObjectURL(clipURL);
       clipURL = null;
     }
+    // Update in a single transaction so a replay cannot restore a deleted clip.
+    async function updateClip(key, change) {
+      return storeClips(store=>{
+        const request = store.get(key);
+        request.onsuccess = () => {
+          const next = change(request.result);
+          if (next) store.put(next);
+        };
+        return request;
+      });
+    }
+    function rankClips() {
+      const rows = [...clips.children].sort((a,b)=>b.dataset.plays-a.dataset.plays ||
+        b.dataset.recent-a.dataset.recent);
+      for (const row of rows) clips.append(row);
+    }
+    board.addEventListener("toggle",()=>{ if (board.open) rankClips(); });
     async function refreshBoard() {
-      const entries = await storeClips(store=>store.getAll());
+      const entries = (await storeClips(store=>store.getAll())).filter(item=>!item.essential);
       clips.replaceChildren();
-      for (const item of entries.sort((a,b)=>b.saved-a.saved)) {
+      for (const item of entries) {
         const row = document.createElement("div");
+        row.dataset.plays = item.plays || 0;
+        row.dataset.recent = item.recent || item.saved;
         const play = document.createElement("button");
         const remove = document.createElement("button");
         const detail = document.createElement("small");
@@ -1726,13 +1810,20 @@
         play.textContent = item.text;
         play.append(detail);
         play.onclick = async () => {
-          speakAudio.pause();
+          clearSpeech();
           stopClip();
           clipURL = URL.createObjectURL(item.audio);
           clipPlayer.src = clipURL;
           clipPlayer.hidden = false;
           boardNote.textContent = item.text;
-          try { await clipPlayer.play(); }
+          try {
+            await clipPlayer.play();
+            const recent = Date.now();
+            row.dataset.plays = Number(row.dataset.plays)+1;
+            row.dataset.recent = recent;
+            await updateClip(item.key, old=>old && {...old,plays:(old.plays||0)+1,recent})
+              .catch(()=>{ boardNote.textContent = "Played. Could not save the play count."; });
+          }
           catch { boardNote.textContent = "Use Play below, or show the text."; }
         };
         remove.textContent = "Delete";
@@ -1749,8 +1840,8 @@
         row.append(play,remove);
         clips.append(row);
       }
-      if (entries.length) board.open = true;
-      else clips.textContent = "No saved phrases yet. Tap Speak for Me, then Save this voice message.";
+      rankClips();
+      if (!entries.length) clips.textContent = "No saved phrases yet. Tap Speak for Me, then Save this voice message.";
       document.getElementById("clip-total").textContent = entries.length ? " · "+entries.length : "";
     }
     saveClip.onclick = async () => {
@@ -1764,13 +1855,15 @@
         if (!response.ok) throw Error();
         const audio = await response.blob();
         if (!audio.size || !audio.type.startsWith("audio/")) throw Error();
-        await storeClips(store=>store.put({key:JSON.stringify([language,emotion,text]),text,language,emotion,audio,saved:Date.now()}));
+        const key = JSON.stringify([language,emotion,text]);
+        await updateClip(key,old=>({...old,key,text,language,emotion,audio,saved:Date.now()}));
         await refreshBoard();
+        if (lastSpeech !== speech) return;
         saveClip.textContent = "Saved to My phrases";
         boardNote.textContent = "Tap a phrase to play it.";
       } catch {
         saveClip.disabled = false;
-        saveClip.textContent = "Save failed · Retry";
+        if (lastSpeech === speech) saveClip.textContent = "Save failed · Retry";
       }
     };
     refreshBoard().catch(()=>{boardNote.textContent="Device storage unavailable. You can still print the board.";});
@@ -1788,6 +1881,99 @@
       "pa-IN":["ਹਾਂ","ਨਹੀਂ","ਰੁਕੋ","ਉਡੀਕ ਕਰੋ","ਦੁਬਾਰਾ ਕਹੋ","ਮਦਦ ਚਾਹੀਦੀ ਹੈ"],
       "od-IN":["ହଁ","ନା","ବନ୍ଦ କରନ୍ତୁ","ଅପେକ୍ଷା କରନ୍ତୁ","ପୁଣି କୁହନ୍ତୁ","ସାହାଯ୍ୟ ଦରକାର"]
     };
+    const packInfo = document.getElementById("pack-info");
+    const preparePack = document.getElementById("prepare-pack");
+    const exportPack = document.getElementById("export-pack");
+    const removePack = document.getElementById("remove-pack");
+    const glosses = ["Yes","No","Stop","Please wait","Please repeat","I need help"];
+    const packKey = (code,text)=>JSON.stringify(["essential",code,text]);
+    const readVoice = (code,text)=>storeClips(store=>store.get(packKey(code,text)));
+    let packJob;
+    async function refreshPack() {
+      const code = currentLanguage;
+      preparePack.disabled = true;
+      removePack.hidden = exportPack.hidden = true;
+      try {
+        const items = await Promise.all(responses[code].map(text=>readVoice(code,text)));
+        if (code !== currentLanguage) return;
+        const count = items.filter(Boolean).length;
+        packInfo.textContent = getLanguage(code).name + " · " + count + " of 6 voices ready";
+        preparePack.hidden = count === 6;
+        preparePack.disabled = false;
+        preparePack.textContent = "Prepare " + (6-count) + " remaining";
+        exportPack.hidden = count !== 6;
+        removePack.hidden = !count;
+        displayBoard.querySelectorAll("small").forEach((label,i)=>{
+          label.textContent = glosses[i] + (items[i] ? " · Offline" : "");
+        });
+      } catch { packInfo.textContent = "Browser storage unavailable. Text replies still work."; }
+    }
+    preparePack.onclick = async () => {
+      if (packJob) return packJob.abort();
+      const code = currentLanguage;
+      const job = packJob = new AbortController();
+      preparePack.textContent = "Stop preparing";
+      removePack.hidden = true;
+      let failed = false;
+      try {
+        for (const [i,text] of responses[code].entries()) {
+          if (await readVoice(code,text)) continue;
+          if (job.signal.aborted) break;
+          packInfo.textContent = "Preparing " + glosses[i] + " · " + (i+1) + " of 6";
+          const url = await generateSpeech(text,getLanguage(code).name,"Calm / Peaceful",job.signal);
+          const res = await fetch(url,{signal:job.signal});
+          if (!res.ok) throw Error();
+          const audio = await res.blob();
+          if (!audio.size || !audio.type.startsWith("audio/")) throw Error();
+          await storeClips(store=>store.put({key:packKey(code,text),essential:true,text,audio}));
+        }
+      } catch { failed = !job.signal.aborted; }
+      finally {
+        packJob = null;
+        await refreshPack();
+        if (failed) packInfo.textContent += " · Could not finish. Retry when connected.";
+      }
+    };
+    removePack.onclick = async () => {
+      const code = currentLanguage;
+      if (!confirm("Remove the saved " + getLanguage(code).name + " quick reply voices? Downloaded files stay on your device.")) return;
+      try {
+        await storeClips(store=>responses[code].map(text=>store.delete(packKey(code,text))).pop());
+        await refreshPack();
+      } catch { packInfo.textContent = "Could not remove these voices."; }
+    };
+    exportPack.onclick = async () => {
+      const code = currentLanguage;
+      exportPack.disabled = true;
+      try {
+        const doc = document.implementation.createHTMLDocument("Sollam · Offline essentials");
+        doc.head.innerHTML = '<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>body{font:1.2rem system-ui;max-width:32rem;margin:auto;padding:1rem;color:#241f1b;background:#f6f2ed}section{padding:1rem;background:white;border-radius:1rem;margin-bottom:1rem}audio{display:block;width:100%;margin-top:.7rem}</style>';
+        doc.body.textContent = "Sollam · " + getLanguage(code).name + " · Offline essentials";
+        for (const [i,text] of responses[code].entries()) {
+          const item = await readVoice(code,text);
+          const section = doc.createElement("section");
+          section.textContent = text + " · " + glosses[i];
+          const audio = doc.createElement("audio");
+          audio.controls = true;
+          audio.setAttribute("aria-label",glosses[i]);
+          audio.src = await new Promise((resolve,reject)=>{
+            const reader = new FileReader();
+            reader.onload = ()=>resolve(reader.result);
+            reader.onerror = reject;
+            reader.readAsDataURL(item.audio);
+          });
+          section.append(audio);
+          doc.body.append(section);
+        }
+        const link = document.createElement("a");
+        link.download = "Sollam-" + code + "-offline.html";
+        link.href = URL.createObjectURL(new Blob(["<!doctype html>",doc.documentElement.outerHTML],{type:"text/html"}));
+        link.click();
+        setTimeout(()=>URL.revokeObjectURL(link.href),60000);
+      } catch { packInfo.textContent = "Download unavailable. Check saved voices and retry."; }
+      finally { exportPack.disabled = false; }
+    };
+    let quickURL;
     const responseCard = document.getElementById("response-card");
     const sayResponse = document.getElementById("say-response");
     const responseAudio = responseCard.querySelector("audio");
@@ -1821,6 +2007,8 @@
       speechSynthesis.speak(utterance);
     }
     responseCard.onclose = () => {
+      if (quickURL) URL.revokeObjectURL(quickURL);
+      quickURL = null;
       responseRequest?.abort();
       if (deviceReply) window.speechSynthesis.cancel();
       deviceReply = null;
@@ -1839,12 +2027,20 @@
       responseAudio.pause();
       responseAudio.hidden = true;
       try {
-        const url = await generateSpeech(text,getLanguage(currentLanguage).name,
+        const cached = (currentEmotion === "calm" || !navigator.onLine) ? await readVoice(currentLanguage,text).catch(()=>null) : null;
+        if (controller.signal.aborted) return;
+        if (quickURL) URL.revokeObjectURL(quickURL);
+        quickURL = cached ? URL.createObjectURL(cached.audio) : null;
+        const url = quickURL || await generateSpeech(text,getLanguage(currentLanguage).name,
           EMOTIONS.find(e=>e.id===currentEmotion).title,controller.signal);
         if (!responseCard.open || controller.signal.aborted) return;
         responseNote.textContent = "";
         responseAudio.hidden = false;
-        await playFreshAudio(responseAudio,url);
+        if (quickURL) {
+          responseNote.textContent = "Saved voice · Calm";
+          responseAudio.src = url;
+          await responseAudio.play().catch(()=>{responseNote.textContent = "Tap Play below.";});
+        } else await playFreshAudio(responseAudio,url);
       } catch {
         if (!controller.signal.aborted && responseCard.open) speakOnDevice(text,controller.signal);
       } finally {
@@ -1853,11 +2049,12 @@
     };
     const displayBoard = document.getElementById("response-grid");
     function renderResponses() {
+      packJob?.abort();
       displayBoard.replaceChildren();
       responses[currentLanguage].forEach((text,i)=>{
         const btn = document.createElement("button");
         const gloss = document.createElement("small");
-        gloss.textContent = ["Yes","No","Stop","Please wait","Please repeat","I need help"][i];
+        gloss.textContent = glosses[i];
         btn.textContent = text;
         btn.lang = currentLanguage === "od-IN" ? "or" : currentLanguage;
         gloss.lang = "en";
@@ -1865,13 +2062,15 @@
         btn.onclick = () => {
           const dialog = document.getElementById("response-card");
           stopClip();
+          resetComparison();
           speakAudio.pause();
           dialog.querySelector("strong").textContent = text;
-          dialog.querySelector("p").textContent = gloss.textContent;
+          dialog.querySelector("p").textContent = glosses[i];
           dialog.showModal();
         };
         displayBoard.append(btn);
       });
+      refreshPack();
     }
     renderResponses();
     document.getElementById("print-board").onclick = ()=>window.print();
@@ -1886,47 +2085,195 @@
       return data.audio_url;
     }
 
-    async function runSpeak(text, audioEl, resultEl, errEl, emotionOverride = null) {
-      const langObj = getLanguage(currentLanguage);
-      const emoKey = emotionOverride || currentEmotion;
-      const emoObj = EMOTIONS.find((e) => e.id === emoKey);
-      const selectedEmotionLabel = emoObj ? emoObj.title : emoKey;
-      errEl.className = "result-banner";
-      errEl.textContent = "";
+    const translateBtn = document.getElementById("prepare-translation");
+    const preview = document.getElementById("spoken-preview");
+    const showDraft = document.getElementById("show-draft");
+    let pendingSpeech;
 
-      const url = await generateSpeech(text,langObj.name,selectedEmotionLabel);
-      if (currentScreen !== "speak") return;
-      restoreCalm(emoKey);
-      lastSpeech = {url,text,language:langObj.name,emotion:selectedEmotionLabel};
-      saveClip.textContent = "Save this voice message";
-      saveClip.disabled = false;
-      resultEl.classList.add("visible");
-      await playFreshAudio(audioEl, url);
+    function labelTranslation() {
+      translateBtn.textContent = "Translate English to " + getLanguage(currentLanguage).name;
     }
+    labelTranslation();
 
-    speakBtn.addEventListener("click", async () => {
+    const compare = document.getElementById("compare");
+    const otherTone = document.getElementById("other-tone");
+    const otherAudio = document.getElementById("other-audio");
+    const comparePlay = document.getElementById("compare-play");
+    const compareStatus = document.getElementById("compare-status");
+    const useTone = document.getElementById("use-tone");
+    const variants = new Map();
+    let comparisonJob;
+    function resetComparison() {
+      comparisonJob?.abort();
+      comparisonJob = null;
+      otherAudio.pause();
+      otherAudio.removeAttribute("src");
+      otherAudio.load();
+      otherAudio.hidden = useTone.hidden = true;
+      comparePlay.disabled = false;
+      compareStatus.textContent = "";
+    }
+    function configureComparison() {
+      resetComparison();
+      variants.set(lastSpeech.emotion,lastSpeech.url);
+      document.getElementById("original-tone").textContent = lastSpeech.language + " · " + lastSpeech.emotion;
+      // Warm, Joyful and Playful use the same Bulbul tag.
+      const happy = ["Warm / Love","Joyful / Proud","Playful / Teasing"];
+      const options = ["Calm / Peaceful","Urgent / Help","Sad / Vulnerable"];
+      if (!happy.includes(lastSpeech.emotion)) options.push(happy.find(t=>variants.has(t)) || happy[0]);
+      otherTone.replaceChildren(...options.filter(t=>t!==lastSpeech.emotion).map(t=>new Option(t,t)));
+    }
+    otherTone.onchange = resetComparison;
+    compare.ontoggle = ()=>{ if (!compare.open) resetComparison(); };
+    for (const audio of [speakAudio,otherAudio]) {
+      for (const event of ["playing","pause","waiting","ended","emptied"]) {
+        audio.addEventListener(event,()=>document.getElementById("speech-wave").classList.toggle("playing",
+          (!speakAudio.paused && speakAudio.readyState >= 3) || (!otherAudio.paused && otherAudio.readyState >= 3)));
+      }
+    }
+    otherAudio.onplay = ()=>speakAudio.pause();
+    speakAudio.onplay = ()=>otherAudio.pause();
+    comparePlay.onclick = async () => {
+      if (!lastSpeech) return;
+      resetComparison();
+      speakAudio.pause();
+      const job = comparisonJob = new AbortController();
+      const tone = otherTone.value;
+      comparePlay.disabled = true;
+      compareStatus.textContent = "Preparing " + tone + "…";
+      try {
+        const url = variants.get(tone) || await generateSpeech(lastSpeech.text,lastSpeech.language,tone,job.signal);
+        if (job.signal.aborted) return;
+        variants.set(tone,url);
+        otherAudio.src = url;
+        otherAudio.hidden = useTone.hidden = false;
+        compareStatus.textContent = tone;
+        await otherAudio.play();
+      } catch {
+        if (!job.signal.aborted) compareStatus.textContent = otherAudio.hidden ? "Could not prepare voice. Retry when connected." : "Tap Play below.";
+      } finally { if (!job.signal.aborted) comparePlay.disabled = false; }
+    };
+    useTone.onclick = () => {
+      const emotion = otherTone.value;
+      if (!lastSpeech || !variants.has(emotion)) return;
+      selectEmotion(EMOTIONS.find(e=>e.title===emotion).id);
+      lastSpeech = {...lastSpeech,emotion,url:variants.get(emotion)};
+      speakAudio.src = lastSpeech.url;
+      saveClip.disabled = false;
+      saveClip.textContent = "Save this voice message";
+      configureComparison();
+      compare.open = false;
+      speakAudio.focus();
+    };
+    function clearSpeech() {
+      resetComparison();
+      variants.clear();
+      compare.open = false;
+      pendingSpeech?.abort();
+      pendingSpeech = null;
+      speakAudio.pause();
+      speakAudio.removeAttribute("src");
+      speakAudio.load();
+      lastSpeech = null;
+      preview.hidden = true;
+      preview.textContent = "";
+      showDraft.textContent = "Show large text";
+      speakResult.classList.remove("visible");
+      speakError.className = "result-banner";
+      speakError.textContent = "";
+      speakBtn.disabled = translateBtn.disabled = false;
+      speakBtn.textContent = "🔊 Speak for Me";
+      labelTranslation();
+    }
+    speakTextarea.addEventListener("input", clearSpeech);
+
+    function readDraft() {
       const text = speakTextarea.value.trim();
       if (!text) {
         speakError.className = "result-banner err";
-        speakError.textContent = "❌ Please enter text to speak.";
-        return;
+        speakError.textContent = "Type a message or choose a phrase.";
+        speakTextarea.focus();
       }
+      return text;
+    }
 
+    showDraft.onclick = () => {
+      const text = preview.textContent || readDraft();
+      if (!text) return;
+      const dialog = document.getElementById("large-card");
+      dialog.querySelector("p").textContent = text;
+      dialog.showModal();
+    };
+
+    async function runSpeak(translate) {
+      let text = readDraft();
+      if (!text) return;
+      clearSpeech();
       stopClip();
-      speakAudio.pause();
-      speakResult.classList.remove("visible");
-      speakBtn.disabled = true;
-      speakBtn.textContent = "⏳ Speaking...";
+      const controller = new AbortController();
+      pendingSpeech = controller;
+      const {signal} = controller;
+      const language = getLanguage(currentLanguage).name;
+      const choice = currentEmotion;
+      const emotion = EMOTIONS.find(e => e.id === choice).title;
+      speakBtn.disabled = translateBtn.disabled = true;
+      if (translate) translateBtn.textContent = "Translating…";
+      else speakBtn.textContent = "Preparing speech…";
       try {
-        await runSpeak(text, speakAudio, speakResult, speakError);
-      } catch (err) {
+        let url;
+        if (translate) {
+          const response = await fetch("/translate-speak", {
+            method:"POST", signal, headers:{"Content-Type":"application/json"},
+            body:JSON.stringify({text, source_language_code:"en-IN", language_code:currentLanguage,
+              emotion:emotion.split(" / ")[0].toLowerCase()})
+          });
+          if (!response.ok) throw Error();
+          const data = await response.json();
+          if (!data.audio_url || !data.translated_text?.trim()) throw Error();
+          text = data.translated_text;
+          url = data.audio_url;
+        } else {
+          url = await generateSpeech(text, language, emotion, signal);
+        }
+        if (signal.aborted || currentScreen !== "speak") return;
+        lastSpeech = {url,text,language,emotion};
+        configureComparison();
+        saveClip.textContent = "Save this voice message";
+        saveClip.disabled = false;
+        speakResult.classList.add("visible");
+        if (translate) {
+          preview.textContent = text;
+          preview.hidden = false;
+          showDraft.textContent = "Show translation";
+          speakAudio.src = url;
+          translateBtn.textContent = "Play translation";
+        } else {
+          await playFreshAudio(speakAudio, url);
+        }
+      } catch {
+        if (signal.aborted) return;
         speakError.className = "result-banner err";
-        speakError.textContent = `❌ ${err.message || "Speech failed"}`;
+        speakError.textContent = (translate ? "Translation unavailable." : "Speech unavailable.") +
+          " Try again or show large text.";
       } finally {
-        speakBtn.disabled = false;
-        speakBtn.textContent = "🔊 Speak for Me";
+        if (pendingSpeech === controller) {
+          pendingSpeech = null;
+          speakBtn.disabled = translateBtn.disabled = false;
+          speakBtn.textContent = "🔊 Speak for Me";
+          if (preview.hidden) labelTranslation();
+        }
       }
-    });
+    }
+    speakBtn.onclick = () => runSpeak(false);
+    translateBtn.onclick = () => {
+      if (preview.hidden) return runSpeak(true);
+      stopClip();
+      speakAudio.currentTime = 0;
+      speakAudio.play().catch(() => {
+        speakError.className = "result-banner err";
+        speakError.textContent = "Playback unavailable. Show the translation instead.";
+      });
+    };
 
     // Care drafts stay in memory. Only the passport has an explicit save action.
     const care = id => document.getElementById(id);
@@ -1967,7 +2314,7 @@
       care("care-review").hidden = key !== "pain";
       care("pain").hidden = key !== "pain";
       care("passport").hidden = key !== "passport";
-      if (key === "passport") renderCard();
+      if (key === "passport") openCards();
       if (key === "pain") editDraft(drafts.pain);
       else resetPlayback();
       window.scrollTo(0,0);
@@ -2044,34 +2391,135 @@
       editDraft("");
     };
 
-    let cardMessage = profile.passport || "I use this app to communicate. Please speak directly to me and give me time to type my reply.";
-    function renderCard() {
-      care("card-name").textContent = patientName.trim() ? "Hello, I’m " + patientName.trim() : "Hello";
-      care("card-copy").textContent = cardMessage;
+    const cardSelect = care("card-select"), cardStatus = care("passport-status");
+    const defaultIntro = "I can’t speak. I use Sollam to communicate.";
+    const originalIntro = "I use this app to communicate. Please speak directly to me and give me time to type my reply.";
+    const personal = {card_id:"personal",title:"Personal card",
+      message:profile.passport && profile.passport !== originalIntro ? profile.passport : defaultIntro,
+      request:"Please speak directly to me and give me time to type my reply."};
+    const hospital = {card_id:"hospital",title:"Hospital card",message:"",
+      request:"I can’t speak. Please ask one question at a time and wait for my typed answer."};
+    const cards = new Map([["personal",personal],["hospital",hospital]]);
+    let activeCard = personal, cardsLoaded = false;
+    const editor = care("card-editor");
+    function renderCard(card) {
+      activeCard = card;
+      const id = card.card_id, medical = id === "hospital", creating = id === "new";
+      const custom = !medical && id !== "personal";
+      cardSelect.replaceChildren(...Array.from(cards.values(),c=>new Option(c.title,c.card_id)));
+      if (creating) cardSelect.add(new Option("New card","new"));
+      cardSelect.value = id;
+      cardSelect.disabled = creating;
+      const article = care("identity-card");
+      article.classList.toggle("hospital",medical);
+      article.replaceChildren();
+      function part(parent,tag,text) {
+        const el = document.createElement(tag);
+        el.textContent = text;
+        parent.append(el);
+        return el;
+      }
+      part(article,"div",card.title).id = "card-kind";
+      const header = part(article,"header","");
+      const name = patientName.trim();
+      part(header,"b",Array.from(name)[0] || "S").setAttribute("aria-hidden","true");
+      part(header,"span",name || "Hello");
+      const fields = part(article,"dl","");
+      fields.id = "card-fields";
+      function field(label,value) {
+        if (!value) return;
+        const group = part(fields,"div","");
+        part(group,"dt",label);
+        part(group,"dd",value).dir = "auto";
+      }
+      const first = medical ? "Why I’m here" : custom ? "What I want you to know" : "About me";
+      const second = medical ? "Symptoms, timing or other details" : "Personal details";
+      if (card.show_age && savedAge) field("Age",String(savedAge));
+      field(first,card.message);
+      field(second,card.details);
+      field("How to communicate with me",card.request);
       const language = getLanguage(currentLanguage);
-      care("card-language").textContent = "Preferred language · "+language.name+" · "+language.script;
-      care("card-text").value = cardMessage;
-      care("card-editor").open = false;
-      care("passport-status").textContent = "";
+      part(article,"footer","Preferred language · " + language.name + " · " + language.script);
+      care("card-title").value = card.title;
+      care("card-title").required = custom;
+      care("title-field").hidden = !custom;
+      care("message-label").textContent = first;
+      care("details-label").textContent = second + " (optional)";
+      care("card-text").value = card.message;
+      care("card-details").value = card.details || "";
+      care("card-request").value = card.request || "";
+      care("card-age").checked = !!card.show_age;
+      care("card-age").parentElement.hidden = !savedAge;
+      care("create-card").hidden = creating;
+      care("delete-card").hidden = creating || id === "personal" || card === hospital;
+      editor.open = creating || !card.message;
+      editor.querySelector("summary").textContent = creating ? "New card" : editor.open ? "Set up hospital card" : "Edit card";
+      article.hidden = care("present-passport").hidden = creating || !card.message;
+      cardStatus.textContent = "";
     }
-    care("present-passport").onclick = () => {
-      const dialog = care("large-card");
-      dialog.querySelector("p").textContent = [care("card-name").textContent,cardMessage,care("card-language").textContent].join("\n\n");
-      dialog.classList.add("card-full");
-      dialog.showModal();
-    };
-    care("large-card").onclose = () => care("large-card").classList.remove("card-full");
-    care("save-passport").onclick = async function() {
-      const text = care("card-text").value.trim();
-      if (!text) {care("passport-status").textContent="Enter a message first."; return;}
-      this.disabled = true;
+    async function openCards() {
+      if (cardsLoaded) return renderCard(cards.get("personal"));
+      renderCard(personal);
+      cardStatus.textContent = "Loading cards…";
+      care("passport").inert = true;
       try {
-        const res = await fetch("/passport",{method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify({message:text})});
+        const res = await fetch("/cards");
         if (!res.ok) throw Error();
-        cardMessage = text;
-        renderCard();
-      } catch {care("passport-status").textContent = "Could not save. Please try again.";}
-      finally {this.disabled = false;}
+        for (const card of await res.json()) cards.set(card.card_id,card);
+        cardsLoaded = true;
+        renderCard(cards.get("personal"));
+      } catch {
+        cardStatus.textContent = "Saved cards unavailable. Reopen Communication Card to retry.";
+        editor.hidden = cardSelect.disabled = care("create-card").disabled = true;
+      } finally {
+        care("passport").inert = false;
+        if (cardsLoaded) editor.hidden = cardSelect.disabled = care("create-card").disabled = false;
+      }
+    }
+    cardSelect.onchange = ()=>renderCard(cards.get(cardSelect.value));
+    care("create-card").onclick = ()=>{
+      renderCard({card_id:"new",title:"",message:"",request:personal.request});
+      care("card-title").focus();
+    };
+    care("cancel-card").onclick = ()=>renderCard(cards.get(activeCard.card_id) === hospital ||
+      activeCard.card_id === "new" ? cards.get("personal") : activeCard);
+    care("present-passport").onclick = ()=>{
+      const dialog = care("present-card");
+      dialog.prepend(care("identity-card"));
+      dialog.showModal();
+      dialog.scrollTop = 0;
+    };
+    care("present-card").onclose = ()=>care("present-passport").before(care("identity-card"));
+    async function writeCard(remove) {
+      const id = activeCard.card_id;
+      const card = {title:care("card-title").value.trim(),message:care("card-text").value.trim(),
+        details:care("card-details").value.trim(),request:care("card-request").value.trim(),
+        show_age:care("card-age").checked};
+      if (!remove && (!card.title || !card.message)) {
+        cardStatus.textContent = "Enter a card name and message.";
+        return;
+      }
+      care("passport").inert = true;
+      try {
+        const res = await fetch("/cards/"+id,remove ? {method:"DELETE"} :
+          {method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify(card)});
+        if (!res.ok) throw Error();
+        if (remove) {
+          if (id === "hospital") cards.set(id,hospital);
+          else cards.delete(id);
+          renderCard(cards.get("personal"));
+        } else {
+          card.card_id = (await res.json()).card_id;
+          cards.set(card.card_id,card);
+          renderCard(card);
+        }
+        cardStatus.textContent = remove ? "Card deleted." : "Card saved.";
+      } catch { cardStatus.textContent = "Could not update this card. Please retry."; }
+      finally { care("passport").inert = false; }
+    }
+    care("card-form").onsubmit = event=>{event.preventDefault();writeCard(false);};
+    care("delete-card").onclick = ()=>{
+      if (confirm("Delete this card and its saved details?")) writeCard(true);
     };
     function reviewText() {
       const text = message.value.trim();
@@ -2122,15 +2570,60 @@
     const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
     const listen = care("listen"), captionLang = care("caption-lang"), reply = care("reply");
     const chat = care("dialogue"), captionStatus = care("listen-status");
-    for (const lang of [...LANGUAGES,{name:"English",code:"en-IN"}])
-      captionLang.add(new Option(lang.name,lang.code));
-    captionLang.value = currentLanguage;
-    function addLine(who, text) {
+    const myChatLang = care("my-chat-lang");
+    const chatLanguages = [...LANGUAGES,{name:"English",code:"en-IN"}];
+    const chatName = code => chatLanguages.find(lang=>lang.code===code).name;
+    for (const select of [myChatLang,captionLang]) {
+      for (const lang of chatLanguages) select.add(new Option(lang.name,lang.code));
+      select.value = currentLanguage;
+      select.onchange = updateDirection;
+    }
+    function updateDirection() {
+      const mine = chatName(myChatLang.value), theirs = chatName(captionLang.value);
+      care("chat-direction").textContent = mine === theirs ? "Both speaking " + mine :
+        "Read in " + mine + " · Reply in " + theirs + ". Sarvam translates both ways. Check important details.";
+      reply.placeholder = "Type in " + mine + " or pass the phone";
+      care("theirs").textContent = "Add their " + theirs + " message";
+    }
+    updateDirection();
+
+    let incoming = new AbortController();
+    async function translateTurn(text, source, target, signal) {
+      if (source === target) return text;
+      const res = await fetch("/conversation/translate", {
+        method:"POST", signal, headers:{"Content-Type":"application/json"},
+        body:JSON.stringify({text,source,target})
+      });
+      const data = await res.json();
+      if (!res.ok && data.detail === "Sarvam authentication failed.") throw Error("auth");
+      if (!res.ok || !data.translated_text) throw Error();
+      return data.translated_text;
+    }
+
+    function translationError(error) {
+      return error.message === "auth" ? "Sarvam rejected the API key." : "Translation unavailable.";
+    }
+    async function addLine(who, text, spoken) {
+      const mine = who === "Me";
+      const source = mine ? myChatLang.value : captionLang.value;
+      const target = mine ? captionLang.value : myChatLang.value;
       const line = document.createElement("p");
-      line.textContent = who + " · " + text;
-      line.className = who === "Me" ? "mine" : "theirs";
+      const original = document.createElement("span");
+      original.textContent = who + " · " + chatName(source) + (source === target ? "" : " · " + text);
+      const output = document.createElement("b");
+      output.textContent = spoken || (source === target ? text : "Translating…");
+      line.append(original,output);
+      line.className = mine ? "mine" : "theirs";
+      if (mine) line.dataset.message = spoken;
       chat.append(line);
       chat.scrollTop = chat.scrollHeight;
+      if (mine || source === target) return;
+      try {
+        output.textContent = await translateTurn(text,source,target,incoming.signal);
+      } catch (error) {
+        output.textContent = translationError(error) + " Original shown above.";
+      }
+      if (line === chat.lastChild) chat.scrollTop = chat.scrollHeight;
     }
     const canRecord = !!(navigator.mediaDevices?.getUserMedia && window.MediaRecorder);
     let recognizer = null, clipSession = null, recordingMode = false;
@@ -2142,7 +2635,7 @@
       shortMode.disabled = !canRecord;
       liveMode.setAttribute("aria-pressed", !recordingMode);
       shortMode.setAttribute("aria-pressed", recordingMode);
-      captionLang.disabled = !!(liveActive || clipSession);
+      myChatLang.disabled = captionLang.disabled = !!(liveActive || clipSession);
       listen.classList.toggle("busy",captionLang.disabled);
       listen.disabled = recordingMode ? !canRecord : liveMode.disabled;
       listen.textContent = liveActive ? "■ Stop captions" : recordingMode ? "● Record a phrase" : "● Start listening";
@@ -2155,6 +2648,7 @@
       session.stream?.getTracks().forEach(track=>track.stop());
     }
     function stopListening(note = "") {
+      cancelDisplay();
       cancelReply();
       liveActive = false;
       clearTimeout(startupTimer);
@@ -2324,7 +2818,7 @@
       if (job.utterance) speechSynthesis.cancel();
       speakReply.textContent = "🔊 Speak reply";
       replyStatus.textContent = "";
-      captionLang.disabled = false;
+      myChatLang.disabled = captionLang.disabled = false;
     }
     speakReply.onclick = async () => {
       if (playingReply) return cancelReply();
@@ -2339,15 +2833,16 @@
       }
       const resume = liveActive;
       const code = captionLang.value;
+      let spoken;
       stopListening();
       const job = playingReply = {controller:new AbortController()};
-      captionLang.disabled = true;
+      myChatLang.disabled = captionLang.disabled = true;
       speakReply.textContent = "■ Stop";
       replyStatus.textContent = "Preparing your reply…";
       function started() {
         if (playingReply !== job || job.started) return;
         job.started = true;
-        addLine("Me",text);
+        addLine("Me",text,spoken);
         if (reply.value.trim() === text) reply.value = "";
         replyStatus.textContent = "Speaking…";
       }
@@ -2360,7 +2855,7 @@
       function deviceVoice() {
         if (playingReply !== job) return;
         if (!window.speechSynthesis) return finish("Speech unavailable. Try again or use Show big.");
-        const voice = job.utterance = new SpeechSynthesisUtterance(text);
+        const voice = job.utterance = new SpeechSynthesisUtterance(spoken);
         voice.lang = code === "od-IN" ? "or-IN" : code;
         voice.onstart = started;
         voice.onend = () => finish();
@@ -2368,11 +2863,17 @@
         replyStatus.textContent = "Using device voice…";
         speechSynthesis.speak(voice);
       }
+      try {
+        spoken = await translateTurn(text,myChatLang.value,code,job.controller.signal);
+      } catch (error) {
+        return finish(translationError(error) + " Your draft is still here.");
+      }
+      if (playingReply !== job) return;
       if (code === "en-IN") return deviceVoice();
       try {
         const res = await fetch("/speak",{
           method:"POST",headers:{"Content-Type":"application/json"},signal:job.controller.signal,
-          body:JSON.stringify({text,language:getLanguage(code).name,emotion:"calm"})
+          body:JSON.stringify({text:spoken,language:getLanguage(code).name,emotion:"calm"})
         });
         if (!res.ok) throw Error();
         const data = await res.json();
@@ -2383,23 +2884,43 @@
         audio.onended = () => finish();
         audio.onerror = () => finish("Could not play audio. Please try again.");
         await audio.play();
-      } catch { deviceVoice(); }
+      } catch { finish("Sarvam speech unavailable. Tap Show big to show your reply."); }
     };
     care("theirs").onclick = () => {
       if (!reply.value.trim()) return reply.focus();
       addLine("Them", reply.value.trim());
       reply.value = "";
     };
-    care("display-reply").onclick = () => {
-      const text = reply.value.trim() || chat.querySelector(".mine:last-child")?.textContent.slice(5);
+    let displayJob;
+    function cancelDisplay() {
+      displayJob?.abort();
+      displayJob = null;
+    }
+    reply.addEventListener("input", cancelDisplay);
+    for (const select of [myChatLang,captionLang]) select.addEventListener("change",cancelDisplay);
+    care("display-reply").onclick = async () => {
+      cancelDisplay();
+      const job = displayJob = new AbortController();
+      const draft = reply.value.trim();
+      let text = draft || chat.querySelector(".mine:last-child")?.dataset.message;
       if (!text) return reply.focus();
+      if (draft) {
+        try {
+          text = await translateTurn(draft,myChatLang.value,captionLang.value,job.signal);
+        } catch (error) {
+          if (!job.signal.aborted) replyStatus.textContent = translationError(error) + " Showing your original message.";
+        }
+      }
+      if (job.signal.aborted || tool !== "conversation" || currentScreen !== "care") return;
       care("large-card").querySelector("p").textContent = text;
       care("large-card").showModal();
     };
     care("clear-chat").onclick = () => {
       stopListening();
+      incoming.abort();
+      incoming = new AbortController();
       chat.replaceChildren();
-      reply.value = "";
+      replyStatus.textContent = reply.value = "";
     };
     document.addEventListener("visibilitychange",()=>{if(document.hidden) stopListening();});
     window.addEventListener("pagehide",()=>stopListening());

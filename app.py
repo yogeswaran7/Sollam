@@ -324,6 +324,39 @@ def translate_speak(request: Request, payload: TranslateSpeakRequest) -> dict[st
     }
 
 
+class ConversationTranslation(BaseModel):
+    text: str
+    source: str
+    target: str
+
+
+@app.post("/conversation/translate")
+def translate_turn(turn: ConversationTranslation):
+    text = turn.text.strip()
+    languages = set(SPEAKER_MAP) | {"en-IN"}
+    if turn.source not in languages or turn.target not in languages or not 1 <= len(text) <= 2000:
+        raise HTTPException(400, "Choose supported languages and enter up to 2000 characters.")
+    if turn.source == turn.target:
+        return {"translated_text": text}
+    try:
+        response = requests.post(
+            TRANSLATE_URL,
+            headers={"API-Subscription-Key": get_api_key()},
+            json={"model": "sarvam-translate:v1", "input": text,
+                  "source_language_code": turn.source, "target_language_code": turn.target},
+            timeout=20,
+        )
+        if response.status_code in (401, 403):
+            raise HTTPException(502, "Sarvam authentication failed.")
+        response.raise_for_status()
+        translated = response.json()["translated_text"]
+        if not isinstance(translated, str) or not translated.strip():
+            raise ValueError()
+    except (requests.RequestException, ValueError, KeyError, TypeError) as exc:
+        raise HTTPException(502, "Conversation translation unavailable.") from exc
+    return {"translated_text": translated.strip()}
+
+
 @app.post("/transcribe")
 def transcribe(
     file: UploadFile = File(...),

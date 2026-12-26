@@ -34,6 +34,14 @@ class Login(BaseModel):
     credential: str = Field(default="", max_length=256)
 
 
+class CommunicationCard(BaseModel):
+    title: str = Field(max_length=60)
+    message: str = Field(max_length=500)
+    details: str = Field(default="", max_length=300)
+    request: str = Field(default="", max_length=300)
+    show_age: bool = False
+
+
 class Passport(BaseModel):
     message: str = Field(max_length=500)
 
@@ -114,6 +122,9 @@ def init_database():
                 id TEXT PRIMARY KEY, account TEXT UNIQUE, password BLOB,
                 name TEXT DEFAULT '', language TEXT DEFAULT 'ta-IN',
                 persona TEXT DEFAULT 'warm_father');
+            CREATE TABLE IF NOT EXISTS communication_cards (
+                owner TEXT, card_id TEXT, title TEXT, message TEXT, details TEXT,
+                request TEXT, show_age INTEGER, PRIMARY KEY(owner, card_id));
             CREATE TABLE IF NOT EXISTS passports (owner TEXT PRIMARY KEY, message TEXT);
             CREATE TABLE IF NOT EXISTS sessions (
                 token TEXT PRIMARY KEY, user_id TEXT, expires INTEGER);
@@ -243,4 +254,38 @@ def install_accounts(app, languages):
         with database() as db:
             db.execute("INSERT OR REPLACE INTO passports VALUES(?,?)",
                        (request.state.user["id"], payload.message.strip()))
+        return {"ok": True}
+
+    @app.get("/cards")
+    def read_cards(request: Request):
+        with database() as db:
+            rows = db.execute("""SELECT card_id,title,message,details,request,show_age
+                FROM communication_cards WHERE owner=? ORDER BY rowid""",
+                (request.state.user["id"],)).fetchall()
+        return [dict(row) for row in rows]
+
+    @app.put("/cards/{card_id}")
+    def save_card(card_id: str, payload: CommunicationCard, request: Request):
+        if card_id == "new":
+            card_id = secrets.token_hex(16)
+        if card_id not in ("personal", "hospital") and not re.fullmatch("[0-9a-f]{32}", card_id):
+            raise HTTPException(400, "Invalid card.")
+        if not payload.title.strip() or not payload.message.strip():
+            raise HTTPException(400, "Enter a title and message.")
+        owner = request.state.user["id"]
+        with database() as db:
+            db.execute("""INSERT OR REPLACE INTO communication_cards
+                (owner,card_id,title,message,details,request,show_age) VALUES(?,?,?,?,?,?,?)""",
+                (owner, card_id, payload.title.strip(), payload.message.strip(),
+                 payload.details.strip(), payload.request.strip(), int(payload.show_age)))
+            if card_id == "personal":
+                db.execute("INSERT OR REPLACE INTO passports VALUES(?,?)",
+                           (owner, payload.message.strip()))
+        return {"card_id": card_id}
+
+    @app.delete("/cards/{card_id}")
+    def delete_card(card_id: str, request: Request):
+        with database() as db:
+            db.execute("DELETE FROM communication_cards WHERE owner=? AND card_id=?",
+                       (request.state.user["id"], card_id))
         return {"ok": True}

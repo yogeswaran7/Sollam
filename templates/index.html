@@ -668,16 +668,7 @@
     #care-menu small {display:block;font-weight:400;color:var(--text-secondary)}
     #care-menu b {background:var(--accent-soft);color:var(--accent);border-radius:50%;width:48px;text-align:center;font-size:30px}
     #screen-care .choices {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
-    #scanner {margin:0;border:0;padding:0;width:100%;max-width:none;height:100dvh;max-height:none;background:var(--bg);color:var(--text-primary)}
-    #scan-shell {margin:auto;max-width:600px;min-height:100%;padding:16px;display:flex;flex-direction:column;gap:10px;text-align:center}
-    #scan-bar {display:flex;justify-content:space-between}
-    #scan-bar button {min-width:95px}
-    #mirror {width:112px;height:84px;object-fit:cover;transform:scaleX(-1);border-radius:12px;align-self:center}
-    #screen-care #scan-target {flex:1;display:flex;flex-direction:column;justify-content:center;gap:20px;touch-action:manipulation;align-items:center}
-    #scan-target strong {font-size:clamp(1.6em,7vw,2.6em);line-height:1.15}
-    #scan-options {display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
-    #scan-options span {padding:6px 10px;border-radius:12px;border:1px solid var(--input-border)}
-    #scan-options [aria-current=true] {background:var(--pill-active-bg);color:var(--pill-active-text);text-decoration:underline}
+    #screen-care #statements {grid-template-columns:1fr}
     #needs h3 {margin:12px 0}
     #body-map {width:100%;height:320px;text-anchor:middle;fill:var(--text-primary)}
     #body-map path {fill:var(--input-border);stroke:var(--card);stroke-width:2;cursor:pointer}
@@ -687,7 +678,17 @@
     #care-audio {width:100%}
     #large-card {width:min(94vw,680px);background:var(--card);color:var(--text-primary);border:0;border-radius:20px}
     #large-card p {white-space:pre-wrap;font-size:1.8em;margin-bottom:24px}
-    #large-card::backdrop {background:#0009}
+    #dialogue {display:grid;gap:10px;max-height:40vh;overflow:auto}
+    #dialogue p {padding:12px;border-radius:14px;max-width:90%;font-size:1.15em}
+    .theirs {background:var(--input-bg);justify-self:start}
+    .mine {background:var(--pill-active-bg);color:var(--pill-active-text);justify-self:end}
+    #reply {font:inherit}
+    #interim {font-style:italic}
+    #sos-dialog {width:min(92vw,430px);color:var(--text-primary);background:var(--card);border:0;border-radius:18px;overflow-wrap:anywhere}
+    #sos-dialog button,#remove-contact {min-height:60px;padding:14px;border-radius:14px;font:inherit;border:1px solid var(--border);background:var(--card);color:var(--text-primary)}
+    #sos-dialog #send-now {background:#a52119;color:white}
+    #manual-call {color:inherit;font-weight:bold}
+    #sos-dialog::backdrop,#large-card::backdrop {background:#0009}
 
     .size-pills {
       display: grid;
@@ -1021,7 +1022,8 @@
       <div id="care-menu">
         <button data-tool="pain"><b>◎</b><span>Pain Map<small>Show where and how it hurts</small></span>›</button>
         <button data-tool="daily"><b>♡</b><span>Daily Care<small>Ask for help with everyday needs</small></span>›</button>
-        <button data-tool="hands"><b>◉</b><span>Hands-Free Mode<small>Use a switch or a deliberate blink</small></span>›</button>
+        <button data-tool="passport"><b>☷</b><span>Communication Card<small>Explain how to communicate with me</small></span>›</button>
+        <button data-tool="conversation"><b>≋</b><span>Live Conversation<small>Read captions and type replies</small></span>›</button>
       </div>
       <button id="care-back" hidden>← All care tools</button>
       <div id="pain" class="card" hidden>
@@ -1051,33 +1053,32 @@
         <h2>What do you need?</h2>
         <div id="needs"></div>
       </div>
-      <div id="hands" class="card" hidden>
-        <h2>Choose a control</h2>
-        <p>Options light up one at a time. Press Space, Enter, a matching switch or tap the large selection area to choose.</p>
-        <label for="pace">Time per option</label>
-        <select id="pace"><option value="1500">1.5 seconds</option><option value="2500" selected>2.5 seconds</option><option value="4000">4 seconds</option><option value="6000">6 seconds</option></select>
-        <button id="switch-start">Start single-switch scanning</button>
-        <h3>Eye blink · Experimental</h3>
-        <p>Face the front camera. Close both eyes deliberately, then reopen to select. Camera frames stay in this browser. Starting downloads MediaPipe and its model.</p>
-        <label for="hold">Minimum eye closure</label>
-        <select id="hold"><option value="500">Half a second</option><option value="800" selected>0.8 seconds</option><option value="1200">1.2 seconds</option></select>
-        <button id="blink-start">Enable camera &amp; start</button>
-        <p>Try with a helper first. Keep another way to ask for help available.</p>
+      <div id="passport" class="card" hidden>
+        <h2>My communication card</h2>
+        <button id="present-passport" hidden>Show my card</button>
+        <p>Choose statements or write your own below. Save only demo details. Anyone with your demo phone login can see this card.</p>
+        <div id="statements" class="choices"></div>
+        <button id="save-passport">Save card to profile</button>
+        <span role="status" id="passport-status"></span>
       </div>
-      <dialog id="scanner" aria-labelledby="scan-title">
-        <div id="scan-shell">
-          <div id="scan-bar"><button id="scan-pause">Pause</button><button id="scan-end">Exit</button></div>
-          <video muted playsinline id="mirror" hidden></video>
-          <p id="tracking"></p>
-          <h2 id="scan-title"></h2>
-          <p id="scan-note" role="status"></p>
-          <button id="scan-target" autofocus>
-            <strong aria-live="polite"></strong>
-            <span id="scan-options"></span>
-            <small>Tap here or use your switch to select</small>
-          </button>
+      <div id="conversation" class="card" hidden>
+        <h2>Live Conversation</h2>
+        <p>Ask permission before listening. Your browser may send speech to its captioning service. Captions can contain mistakes.</p>
+        <label for="caption-lang">Language being spoken</label>
+        <select id="caption-lang"></select>
+        <button id="listen">Start live captions</button>
+        <p id="listen-status" role="status"></p>
+        <div id="dialogue" role="log" aria-label="Conversation"></div>
+        <p id="interim"></p>
+        <label for="reply">Type a message</label>
+        <textarea rows="3" id="reply" placeholder="Write your reply or pass the phone"></textarea>
+        <div class="choices">
+          <button id="mine">My reply</button>
+          <button id="theirs">Their message</button>
         </div>
-      </dialog>
+        <button id="display-reply">Show my reply in large text</button>
+        <button id="clear-chat">Clear conversation</button>
+      </div>
       <div class="card" id="care-review" hidden>
         <label for="care-text">My message in English</label>
         <textarea id="care-text" rows="5" maxlength="500" placeholder="Choose above or type your message"></textarea>
@@ -1119,6 +1120,17 @@
         <input id="setup-name" maxlength="100" type="text" placeholder="Your name" />
       </div>
 
+      <form class="card" id="sos-form">
+        <h2>Emergency contact</h2>
+        <p>SOS requests a voice call to this person after 5 seconds. Ask them first. Saved in this browser for this profile only.</p>
+        <label for="sos-name">Contact name</label>
+        <input type="text" id="sos-name" required maxlength="60">
+        <label for="sos-phone">Indian mobile number (+91)</label>
+        <input type="tel" id="sos-phone" required placeholder="10-digit mobile number">
+        <button class="cta-btn">Save emergency contact</button>
+        <button type="button" id="remove-contact">Remove contact</button>
+        <p id="contact-note" role="status"></p>
+      </form>
       <div class="card">
         <p class="card-label">TEXT SIZE</p>
         <div class="size-pills">
@@ -1145,7 +1157,14 @@
   </main>
 
   <button id="emergency-btn" type="button" class="emergency-fab hidden-on-call" aria-label="Emergency help">🆘</button>
-  <audio id="emergency-audio" style="display: none;"></audio>
+  <dialog id="sos-dialog" aria-labelledby="sos-title">
+    <h2 id="sos-title">SOS voice call</h2>
+    <p role="status" id="sos-note"></p>
+    <p>“I need immediate help. Please check on me now.”</p>
+    <button id="dismiss-sos" autofocus>Cancel</button>
+    <button id="send-now">Call now</button>
+    <a hidden id="manual-call">Call directly</a>
+  </dialog>
 
   <nav class="bottom-nav" aria-label="Bottom Navigation">
     <div class="bottom-nav-inner">
@@ -1297,7 +1316,7 @@
     const emergencyBtn = document.getElementById("emergency-btn");
 
     function switchScreen(name) {
-      if (currentScreen === "care" && name !== "care") resetPlayback();
+      if (currentScreen === "care" && name !== "care") {stopListening(); resetPlayback();}
       currentScreen = name;
       Object.entries(screens).forEach(([key, el]) => {
         el.classList.toggle("active", key === name);
@@ -1594,9 +1613,9 @@
       }
     });
 
-    // Care drafts stay in memory.
+    // Care drafts stay in memory. Only the passport has an explicit save action.
     const care = id => document.getElementById(id);
-    const drafts = {pain:"", daily:""};
+    const drafts = {pain:"", daily:"", passport:profile.passport ?? "I can’t speak. I understand you. Please give me time to reply using this app."};
     const message = care("care-text"), player = care("care-audio");
     let tool = "", revision = 0;
 
@@ -1616,18 +1635,24 @@
     function editDraft(text) {
       resetPlayback();
       drafts[tool] = message.value = text;
+      care("passport-status").textContent = "";
+      if (tool === "passport") {
+        markStatements();
+        care("present-passport").hidden = !text.trim();
+      }
     }
     message.oninput = () => editDraft(message.value);
 
     function openCare(key, title) {
+      stopListening();
       tool = key;
       care("care-title").textContent = title;
       care("care-menu").hidden = !!key;
       care("care-back").hidden = !key;
+      care("conversation").hidden = key !== "conversation";
+      care("care-review").hidden = !key || key === "conversation";
       Object.keys(drafts).forEach(id => care(id).hidden = key !== id);
-      care("hands").hidden = key !== "hands";
-      care("care-review").hidden = !key || key === "hands";
-      if (key && key !== "hands") editDraft(drafts[key]);
+      if (key && key !== "conversation") editDraft(drafts[key]);
       else resetPlayback();
       window.scrollTo(0,0);
       care("care-title").focus({preventScroll:true});
@@ -1658,17 +1683,12 @@
       const when = pain.onset ? " It started " + pain.onset.toLowerCase() + "." : "";
       editDraft("I have " + words + where + "." + when);
     }
-    function bodyAreas(view) {
+    function showBody(view) {
       const front = view === "Front";
-
+      mark(care("view"), view);
       const sides = front ? ["Right","Left"] : ["Left","Right"];
       const labels = ["Head",front ? "Chest":"Upper back",front ? "Abdomen":"Lower back",
         front ? "Pelvis":"Buttocks", ...["arm","leg","foot"].flatMap(part => sides.map(side => side+" "+part))];
-      return {sides,labels};
-    }
-    function showBody(view) {
-      mark(care("view"),view);
-      const {sides,labels} = bodyAreas(view);
       const previous = area.value;
       area.replaceChildren(new Option("Choose an area", ""));
       document.querySelectorAll("#body-map text").forEach((el,i) => el.textContent = sides[i]);
@@ -1708,14 +1728,13 @@
       editDraft("");
     };
 
-    const needs = {
+    for (const [heading, items] of Object.entries({
       "Position": {"Turn left":"Please turn me onto my left side.", "Turn right":"Please turn me onto my right side.",
         "Sit up":"Please help me sit up.", "Lie down":"Please help me lie down.", "Pillow":"Please adjust my pillow.", "Blanket":"Please bring me a blanket."},
       "Personal needs":{"Water":"Please bring me water.", "Toilet":"Please help me use the toilet.", "Too hot":"I feel too hot.", "Too cold":"I feel too cold.",
         "Privacy":"I would like some privacy.", "Company":"Please stay with me."},
       "Guide my helper":{"Higher":"A little higher, please.", "Lower":"A little lower, please.", "Stop":"Please stop.", "Just right":"That is perfect, thank you."}
-    };
-    for (const [heading, items] of Object.entries(needs)) {
+    })) {
       const title = document.createElement("h3"), row = document.createElement("div");
       title.textContent = heading;
       row.className = "choices";
@@ -1727,12 +1746,39 @@
       });
     }
 
+    function markStatements() {
+      for (const btn of care("statements").children)
+        btn.setAttribute("aria-pressed", message.value.split("\n").includes(btn.textContent));
+    }
+    choices(care("statements"), [
+      "I can’t speak. I understand you. Please give me time to reply using this app.",
+      "I am deaf. Please type your message or use live captions with me.",
+      "I am hard of hearing. Please face me while speaking.",
+      "I communicate by typing.", "I can answer yes or no.", "Please give me time to respond.",
+      "Please ask one question at a time.", "Please speak directly to me."
+    ], label => {
+      const lines = message.value.split("\n").filter(Boolean);
+      const next = (lines.includes(label) ? lines.filter(line => line !== label) : [...lines,label]).join("\n");
+      if (next.length <= 500) editDraft(next);
+      else care("passport-status").textContent = "Please shorten your message first.";
+    });
+    care("save-passport").onclick = async function() {
+      this.disabled = true;
+      const saved = message.value;
+      try {
+        const res = await fetch("/passport", {method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify({message:saved})});
+        if (!res.ok) throw Error();
+        if (saved === drafts.passport) care("passport-status").textContent = saved.trim() ? "Card saved." : "Card cleared.";
+      } catch {
+        care("passport-status").textContent = "Could not save. Please try again.";
+      } finally { this.disabled = false; }
+    };
     function reviewText() {
       const text = message.value.trim();
       if (!text) { care("care-status").textContent = "Choose an option or enter a message first."; message.focus(); }
       return text;
     }
-    care("show-card").onclick = () => {
+    care("present-passport").onclick = care("show-card").onclick = () => {
       if (!reviewText()) return;
       care("large-card").querySelector("p").textContent = care("translation").textContent || message.value;
       care("large-card").showModal();
@@ -1773,253 +1819,160 @@
       window.scrollTo(0,0);
     };
 
-    // One selection path for switches, touch and local camera events.
-    const scanner = care("scanner"), target = care("scan-target"), mirror = care("mirror");
-    let options, cursor, nextAt, timer, paused, busy, scanSession = 0;
-    let stream, detector, frame, tracking, closedAt, armed, openAt, lastFrame;
-    const setTracking = text => { if (care("tracking").textContent !== text) care("tracking").textContent = text; };
-    function highlight() {
-      target.querySelector("strong").textContent = options[cursor][0];
-      [...care("scan-options").children].forEach((el,i) => el.setAttribute("aria-current", i === cursor));
-      nextAt = performance.now() + Number(care("pace").value);
+    const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    const listen = care("listen"), captionLang = care("caption-lang"), reply = care("reply");
+    const chat = care("dialogue"), captionStatus = care("listen-status");
+    for (const lang of [...LANGUAGES,{name:"English",code:"en-IN"}])
+      captionLang.add(new Option(lang.name,lang.code === "od-IN" ? "or-IN" : lang.code));
+    captionLang.value = currentLanguage === "od-IN" ? "or-IN" : currentLanguage;
+    let recognizer = null;
+    if (!Recognition) {
+      listen.disabled = true;
+      captionStatus.textContent = "Live captions unavailable in this browser. Take turns typing below.";
     }
-    function menu(title, entries, back, note = "") {
-      care("scan-title").textContent = title;
-      care("scan-note").textContent = note;
-      options = Object.entries(entries);
-      if (back) options.push(["Back", back]);
-      cursor = 0;
-      care("scan-options").replaceChildren(...options.map(([name]) => {
-        const label = document.createElement("span");
-        label.textContent = name;
-        return label;
-      }));
-      highlight();
+    function addLine(who, text) {
+      const line = document.createElement("p");
+      line.textContent = who + " · " + text;
+      line.className = who === "Me" ? "mine" : "theirs";
+      chat.append(line);
+      chat.scrollTop = chat.scrollHeight;
     }
-    function homeScan() {
-      menu("Choose a care tool", {"Daily Care":dailyScan,"Pain Map":painScan,"Exit":endScan});
-    }
-    function dailyScan() {
-      const groups = {};
-      for (const [name, phrases] of Object.entries(needs)) {
-        groups[name] = () => {
-          const items = {};
-          for (const [label,text] of Object.entries(phrases))
-            items[label] = () => reviewScan(text, groups[name]);
-          menu(name,items,dailyScan);
-        };
+    function stopListening(note = "Microphone off") {
+      const active = recognizer;
+      recognizer = null;
+      if (active) {
+        active.abort();
+        captionStatus.textContent = note;
       }
-      menu("Daily Care",groups,homeScan);
+      care("interim").textContent = "";
+      listen.textContent = "Start live captions";
+      captionLang.disabled = false;
     }
-    function painScan() {
-      // Read the same locations and descriptions offered by the touch form.
-      const values = {};
-      function step(i) {
-        const keys = ["area","intensity","feeling","onset"];
-        const key = keys[i];
-        const back = () => i ? step(i-1) : painScan();
-        if (!key) {
-          const words = [values.intensity,values.feeling,"pain"].filter(Boolean).join(" ").toLowerCase();
-          const when = values.onset ? " It started "+values.onset.toLowerCase()+"." : "";
-          reviewScan("I have "+words+" in my "+values.area.toLowerCase()+"."+when,back);
-          return;
+    listen.onclick = () => {
+      if (recognizer) return stopListening();
+      const session = recognizer = new Recognition();
+      session.lang = captionLang.value;
+      session.continuous = true;
+      session.interimResults = true;
+      listen.textContent = "Stop listening";
+      captionLang.disabled = true;
+      captionStatus.textContent = "Waiting for microphone…";
+      session.onstart = () => {
+        if (recognizer === session) captionStatus.textContent = "Listening…";
+      };
+      session.onresult = event => {
+        if (recognizer !== session) return;
+        let pendingText = "";
+        for (let i=event.resultIndex; i<event.results.length; i++) {
+          const result = event.results[i];
+          if (result.isFinal) addLine("Them",result[0].transcript);
+          else pendingText += result[0].transcript;
         }
-        const labels = i ? [...care(key).children].map(b=>b.textContent).concat("Skip")
-                         : locations;
-        const items = {};
-        for (const label of labels) items[label] = () => {
-          values[key] = label === "Skip" ? "" : label;
-          step(i+1);
-        };
-        menu(["Where does it hurt?","How intense?","What does it feel like?","When did it start?"][i], items, back);
-      }
-      function side(view) {
-        locations = bodyAreas(view).labels;
-        step(0);
-      }
-      let locations;
-      menu("Pain Map", {Front:()=>side("Front"),"Back view":()=>side("Back")},homeScan);
+        care("interim").textContent = pendingText;
+      };
+      session.onerror = () => {
+        if (recognizer === session) stopListening("Could not hear speech. Check microphone access or take turns typing.");
+      };
+      session.onend = () => {
+        if (recognizer === session) stopListening("Captions ended. Tap Start to listen again.");
+      };
+      try { session.start(); } catch { stopListening("Cannot start captions. Take turns typing."); }
+    };
+    for (const [id,who] of [["mine","Me"],["theirs","Them"]]) {
+      care(id).onclick = () => {
+        if (!reply.value.trim()) return reply.focus();
+        addLine(who, reply.value.trim());
+        reply.value = "";
+      };
     }
-    function reviewScan(text,back) {
-      const session = scanSession;
-      async function speakSelection() {
-        busy = true;
-        care("scan-note").textContent = "Preparing speech…";
-        message.value = text;
-        await care("care-speak").onclick();
-        if (session !== scanSession) return;
-        busy = false;
-        const output = care("translation").textContent;
-        const playback = output && player.paused ? {"Play audio":()=>player.play().catch(()=>{
-          care("scan-note").textContent = "Audio blocked. Tap to enable playback.";
-        })} : {};
-        menu(text, {...playback,"Stop audio":()=>{player.pause();homeScan();},
-          "Speak again":speakSelection, "Daily Care":dailyScan,"Pain Map":painScan,"Main menu":homeScan},
-          back, output || care("care-status").textContent);
-      }
-      menu(text,{["Speak in "+getLanguage(currentLanguage).name]:speakSelection,"Main menu":homeScan},back);
-    }
-    function selectScan() {
-      if (!scanner.open || busy) return;
-      if (paused) { togglePause(); return; }
-      resetEyes();
-      options[cursor][1]();
-    }
-    function togglePause() {
-      if (busy) return;
-      paused = !paused;
-      if (paused) player.pause();
-      care("scan-pause").textContent = paused ? "Resume" : "Pause";
-      target.querySelector("strong").textContent = paused ? "Paused · select to resume" : options[cursor][0];
-      nextAt = performance.now() + Number(care("pace").value);
-      resetEyes();
-    }
-    target.onclick = selectScan;
-    care("scan-pause").onclick = togglePause;
-    care("scan-end").onclick = endScan;
-    scanner.oncancel = e => {e.preventDefault();endScan();};
-    document.addEventListener("keydown",e => {
-      if (!scanner.open || !["Enter"," ","Switch1"].includes(e.key)) return;
-      e.preventDefault();
-      if (!e.repeat) selectScan();
-    });
-    function resetEyes() {
-      armed = false;
-      openAt = closedAt = 0;
-    }
-    function stopCamera() {
-      cancelAnimationFrame(frame);
-      stream?.getTracks().forEach(track => track.stop());
-      stream = null;
-      mirror.srcObject = null;
-      mirror.hidden = true;
-      detector?.close();
-      detector = null;
-      tracking = false;
-      resetEyes();
-    }
-    function endScan() {
-      if (!scanner.open) return;
-      scanSession++;
-      clearInterval(timer);
-      stopCamera();
-      resetPlayback();
-      scanner.close();
-    }
-    window.addEventListener("pagehide",endScan);
-    document.addEventListener("visibilitychange",()=>{if (document.hidden) endScan();});
-    function startScan(camera) {
-      scanSession++;
-      scanner.showModal();
-      target.focus();
-      paused = busy = false;
-      care("scan-pause").textContent = "Pause";
-      homeScan();
-      tracking = camera;
-      setTracking(camera ? "Starting camera…" : "Switch or tap to select");
-      if (camera) startCamera(scanSession);
-      timer = setInterval(()=>{
-        if (paused || busy || (tracking && (!armed || closedAt || performance.now()-lastFrame>400))) return;
-        if (performance.now() >= nextAt) {
-          cursor = (cursor+1)%options.length;
-          highlight();
-        }
-      },60);
-    }
-    care("switch-start").onclick = ()=>startScan(false);
-    care("blink-start").onclick = ()=>startScan(true);
+    care("display-reply").onclick = () => {
+      if (!reply.value.trim()) return reply.focus();
+      care("large-card").querySelector("p").textContent = reply.value;
+      care("large-card").showModal();
+    };
+    care("clear-chat").onclick = () => {
+      stopListening();
+      chat.replaceChildren();
+      reply.value = "";
+    };
+    document.addEventListener("visibilitychange",()=>{if(document.hidden) stopListening();});
+    window.addEventListener("pagehide",()=>stopListening());
 
-    // Freeze the highlighted option at closure. Commit only on reopening.
-    function blinkSample(left,right,now) {
-      if (now-lastFrame>400) resetEyes();
-      lastFrame = now;
-      if (left == null || right == null || busy) {
-        resetEyes();
-        setTracking(busy ? "Preparing speech" : "Scanning paused · face the camera");
+    const contactKey = "sollam_sos_" + profile.id;
+    const contactName = care("sos-name"), contactPhone = care("sos-phone"), contactNote = care("contact-note");
+    const alertBox = care("sos-dialog"), alertNote = care("sos-note"), sendNow = care("send-now");
+    let countdown, sending = false;
+    function savedContact() {
+      try { return JSON.parse(localStorage.getItem(contactKey)); } catch { return null; }
+    }
+    function showContact() {
+      const contact = savedContact();
+      contactName.value = contact?.name || "";
+      contactPhone.value = contact?.phone || "";
+      contactNote.textContent = contact ? "SOS contact saved · " + contact.name : "No contact saved.";
+    }
+    showContact();
+    care("sos-form").onsubmit = event => {
+      event.preventDefault();
+      const digits = contactPhone.value.replace(/[\s()-]/g,"").replace(/^\+91/,"");
+      if (!contactName.value.trim() || !/^[6-9]\d{9}$/.test(digits)) {
+        contactNote.textContent = "Enter a name and a valid 10-digit Indian mobile number.";
         return;
       }
-      const open = Math.max(left,right)<0.35;
-      if (!armed) {
-        if (!open) openAt = 0;
-        else if (!openAt) openAt = now;
-        else if (now-openAt>=600) {armed=true; highlight(); }
-        setTracking("Look at the camera with both eyes open");
+      try {
+        localStorage.setItem(contactKey,JSON.stringify({name:contactName.value.trim(),phone:"+91"+digits}));
+        showContact();
+      } catch { contactNote.textContent = "Could not save. Check browser storage."; }
+    };
+    care("remove-contact").onclick = () => { localStorage.removeItem(contactKey); showContact(); };
+    function cancelSOS() {
+      clearInterval(countdown);
+      alertBox.close();
+    }
+    care("dismiss-sos").onclick = cancelSOS;
+    alertBox.oncancel = event => {event.preventDefault();cancelSOS();};
+    emergencyBtn.onclick = () => {
+      if (sending || alertBox.open) return;
+      stopListening();
+      const contact = savedContact();
+      if (!contact) {
+        switchScreen("setup");
+        contactNote.textContent = "Save an emergency contact first. No call was made.";
+        contactName.focus();
+        care("sos-form").scrollIntoView({block:"center"});
         return;
       }
-      if (Math.min(left,right)>0.65 && !closedAt) closedAt = now;
-      if (closedAt && now-closedAt>3000) {resetEyes();return;}
-      if (closedAt && open) {
-        const held = now-closedAt;
-        closedAt=0;
-        if (held>=Number(care("hold").value)) {
-          resetEyes();
-          selectScan();
-          return;
+      let remaining = 5;
+      const recipient = contact.name + " (" + contact.phone + ")";
+      const update = () => alertNote.textContent = "Calling " + recipient + " in " + remaining + " seconds.";
+      update();
+      care("manual-call").href = "tel:" + contact.phone;
+      care("manual-call").hidden = true;
+      sendNow.hidden = false;
+      care("dismiss-sos").textContent = "Cancel";
+      alertBox.showModal();
+      sendNow.onclick = async () => {
+        if (sending || !alertBox.open) return;
+        clearInterval(countdown);
+        sending = emergencyBtn.disabled = sendNow.hidden = true;
+        care("dismiss-sos").textContent = "Close";
+        alertNote.textContent = "Requesting call to " + recipient + "…";
+        try {
+          const res = await fetch("/call",{method:"POST",headers:{"Content-Type":"application/json"},
+            body:JSON.stringify({patient_name:patientName.trim() || "A Sollam user",phone_number:contact.phone,
+              text:"I need immediate help. Please check on me now.",emotion:"urgent",language:getLanguage(currentLanguage).name,
+              emergency:true}),signal:AbortSignal.timeout(25000)});
+          const data = await res.json();
+          if (!res.ok || !data || data.error || data.detail || data.success === false || /failed|rejected|error/i.test(data.status)) throw Error();
+          alertNote.textContent = "Call requested for " + recipient + ". Answer and delivery are unconfirmed.";
+        } catch {
+          alertNote.textContent = "Could not confirm the call to " + recipient + ". Try calling directly.";
+        } finally {
+          sending = emergencyBtn.disabled = care("manual-call").hidden = false;
         }
-      }
-      const ready = now-closedAt >= Number(care("hold").value);
-      setTracking(closedAt ? (ready ? "Reopen to select" : "Hold…") : "Blink mode · hold both eyes closed to select");
-    }
-    async function startCamera(session) {
-      const base = "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.22-rc.20250304";
-      function fallback() {
-        if (session !== scanSession) return;
-        stopCamera();
-        setTracking("Camera unavailable · using switch or tap instead");
-        highlight();
-      }
-      try {
-        const input = await navigator.mediaDevices.getUserMedia({video:{facingMode:"user"},audio:false});
-        if (session !== scanSession) {input.getTracks().forEach(t=>t.stop());return;}
-        stream = input;
-        mirror.srcObject = input;
-        mirror.hidden = false;
-        await mirror.play();
-        if (session !== scanSession) return;
-        setTracking("Loading blink detection…");
-        const {FilesetResolver,FaceLandmarker} = await import(base+"/vision_bundle.mjs");
-        const files = await FilesetResolver.forVisionTasks(base+"/wasm");
-        if (session !== scanSession) return;
-        const model = await FaceLandmarker.createFromOptions(files,{
-          baseOptions:{modelAssetPath:"https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task"},
-          runningMode:"VIDEO",numFaces:2,outputFaceBlendshapes:true
-        });
-        if (session !== scanSession) {model.close();return;}
-        detector = model;
-        let previous = -1;
-        function read(now) {
-          try {
-            if (!stream.active) return fallback();
-            if (mirror.readyState>=2 && mirror.currentTime !== previous && (!lastFrame || now-lastFrame>=60)) {
-              previous = mirror.currentTime;
-              const faces = detector.detectForVideo(mirror,now).faceBlendshapes;
-              const score = side => faces.length===1 ? faces[0].categories.find(c=>c.categoryName==="eyeBlink"+side)?.score : null;
-              blinkSample(score("Left"),score("Right"),now);
-            }
-            if (scanner.open) frame=requestAnimationFrame(read);
-          } catch {fallback();}
-        }
-        frame=requestAnimationFrame(read);
-      } catch {fallback();}
-    }
-
-    // EMERGENCY SOS (visible on Speak / Care / Setup, hidden on Call)
-    const emergencyAudio = document.getElementById("emergency-audio");
-    emergencyBtn.addEventListener("click", async () => {
-      const text = "I need immediate help, please come now.";
-      selectEmotion("urgent");
-      speakTextarea.value = text;
-      emergencyBtn.disabled = true;
-      try {
-        await runSpeak(text, emergencyAudio, speakResult, speakError, "urgent");
-      } catch (err) {
-        speakError.className = "result-banner err";
-        speakError.textContent = `❌ ${err.message || "Emergency speak failed"}`;
-      } finally {
-        emergencyBtn.disabled = false;
-      }
-    });
-
+      };
+      countdown = setInterval(()=>{if (--remaining <= 0) sendNow.click(); else update();},1000);
+    };
     // Initialize on load
     applyAccessibility();
     renderLanguages();

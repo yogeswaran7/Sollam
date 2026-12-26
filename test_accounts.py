@@ -18,6 +18,38 @@ class AccountTests(unittest.TestCase):
         accounts.init_database()
         self.client = TestClient(app.app)
 
+    def test_passport(self):
+        c = self.client
+        card = {"message": "Please wait for my reply."}
+        self.assertEqual(c.put("/passport", json=card).status_code, 401)
+        phone = dict(method="phone", identifier="9000000001", credential="000")
+        c.post("/login", json=phone)
+        self.assertEqual(c.put("/passport", json=card).status_code, 200)
+        c.post("/login", json={"method":"aadhaar"})
+        self.assertNotIn(card["message"], c.get("/").text)
+        c.post("/login", json=phone)
+        self.assertIn(card["message"], c.get("/").text)
+        c.put("/passport", json={"message": ""})
+        self.assertNotIn(card["message"], c.get("/").text)
+
+    @patch.dict("os.environ", SAMVAAD_API_KEY="mock")
+    @patch("app.requests.post")
+    def test_emergency_call(self, post):
+        self.client.post("/login", json={"method": "aadhaar"})
+        payload = dict(emergency=True, patient_name="Demo", phone_number="+919000000000",
+                       emotion="urgent", text="Please check on me now.")
+        post.return_value.ok = False
+        self.assertEqual(self.client.post("/call", json=payload).status_code, 502)
+        post.return_value.ok = True
+        post.return_value.json.return_value = {"status": "queued"}
+        self.assertEqual(self.client.post("/call", json=payload).json(), {"status": "queued"})
+        sent = post.call_args.kwargs["json"]
+        self.assertEqual(sent["user_config"]["user_phone_number"], payload["phone_number"])
+        intro = sent["app_config"]["app_overrides"]["initial_bot_message"]
+        self.assertIn("Demo", intro)
+        self.assertIn(payload["text"], intro)
+        self.assertNotIn("cannot speak", intro)
+
     def test_flow(self):
         c = self.client
         for route in ("call", "transcribe", "translate-speak", "speak", "caregiver-log"):

@@ -403,20 +403,27 @@ async def call_for_me(request: Request):
         }
     }
 
-    response = requests.post(
-        "https://apps.sarvam.ai/api/outbounds/v1/orgs/019e90bc-4c7b-7035-abea-5744b69f795b/workspaces/019e90bc-4cbc-7f3b-94bf-2045d790326d/outbounds",
-        headers={
-            "Content-Type": "application/json",
-            "X-API-Key": samvaad_key
-        },
-        json=payload,
-        timeout=15
-    )
+    if data.get("emergency") is True:
+        payload["app_config"]["app_overrides"]["initial_bot_message"] = (
+            f"This is an urgent request from {patient_name}. Their message is: {text}"
+        )
 
     try:
+        response = requests.post(
+            "https://apps.sarvam.ai/api/outbounds/v1/orgs/019e90bc-4c7b-7035-abea-5744b69f795b/workspaces/019e90bc-4cbc-7f3b-94bf-2045d790326d/outbounds",
+            headers={
+                "Content-Type": "application/json",
+                "X-API-Key": samvaad_key
+            },
+            json=payload,
+            timeout=15
+        )
+
+        if not response.ok:
+            return JSONResponse({"error": "Call request rejected"}, status_code=502)
         return response.json()
-    except Exception:
-        return JSONResponse({"error": response.text, "status": response.status_code}, status_code=500)
+    except (requests.RequestException, ValueError):
+        return JSONResponse({"error": "Call could not be confirmed"}, status_code=502)
 
 
 @app.post("/caregiver-log")

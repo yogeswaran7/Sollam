@@ -32,6 +32,10 @@ class Login(BaseModel):
     credential: str = Field(default="", max_length=256)
 
 
+class Passport(BaseModel):
+    message: str = Field(max_length=500)
+
+
 class Profile(BaseModel):
     name: str = Field(max_length=100)
     language: str
@@ -62,6 +66,7 @@ def init_database():
                 id TEXT PRIMARY KEY, account TEXT UNIQUE, password BLOB,
                 name TEXT DEFAULT '', language TEXT DEFAULT 'ta-IN',
                 persona TEXT DEFAULT 'warm_father');
+            CREATE TABLE IF NOT EXISTS passports (owner TEXT PRIMARY KEY, message TEXT);
             CREATE TABLE IF NOT EXISTS sessions (
                 token TEXT PRIMARY KEY, user_id TEXT, expires INTEGER);
         """)
@@ -77,7 +82,8 @@ def install_accounts(app, languages):
         user = None
         if re.fullmatch("[a-f0-9]{64}", token):
             with database() as db:
-                user = db.execute("""SELECT id,name,language,persona FROM users
+                user = db.execute("""SELECT id,name,language,persona,message AS passport FROM users
+                    LEFT JOIN passports ON owner=id
                     JOIN sessions ON id=user_id WHERE token=? AND expires>?""",
                     (token, time.time())).fetchone()
         request.state.user = dict(user) if user else None
@@ -125,4 +131,11 @@ def install_accounts(app, languages):
         with database() as db:
             db.execute("UPDATE users SET name=?,language=?,persona=? WHERE id=?",
                        (profile.name.strip(), profile.language, profile.persona, request.state.user["id"]))
+        return {"ok": True}
+
+    @app.put("/passport")
+    def save_passport(payload: Passport, request: Request):
+        with database() as db:
+            db.execute("INSERT OR REPLACE INTO passports VALUES(?,?)",
+                       (request.state.user["id"], payload.message.strip()))
         return {"ok": True}

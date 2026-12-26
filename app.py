@@ -327,33 +327,33 @@ def translate_speak(request: Request, payload: TranslateSpeakRequest) -> dict[st
 
 
 @app.post("/transcribe")
-async def transcribe(
+def transcribe(
     file: UploadFile = File(...),
     language_code: str = Form("ta-IN"),
 ) -> dict[str, str]:
     """Forward uploaded audio bytes to Sarvam Saaras speech-to-text."""
     api_key = get_api_key()
-    audio_bytes = await file.read()
+    audio_bytes = file.file.read(8 * 1024 * 1024 + 1)
+    if len(audio_bytes) > 8 * 1024 * 1024:
+        raise HTTPException(413, "Recording too large")
     if not audio_bytes:
         raise HTTPException(status_code=400, detail="Uploaded audio file is empty")
 
     filename = file.filename or "recording.wav"
     content_type = file.content_type or "audio/wav"
 
-    stt_resp = requests.post(
-        STT_URL,
-        headers={"API-Subscription-Key": api_key},
-        data={"language_code": language_code},
-        files={"file": (filename, audio_bytes, content_type)},
-        timeout=60,
-    )
-    if not stt_resp.ok:
-        raise HTTPException(
-            status_code=502,
-            detail=f"Transcription failed ({stt_resp.status_code}): {stt_resp.text}",
+    try:
+        stt_resp = requests.post(
+            STT_URL,
+            headers={"API-Subscription-Key": api_key},
+            data={"language_code": language_code, "mode": "transcribe"},
+            files={"file": (filename, audio_bytes, content_type.split(";")[0])},
+            timeout=30,
         )
-
-    transcript = stt_resp.json().get("transcript")
+        stt_resp.raise_for_status()
+        transcript = stt_resp.json().get("transcript")
+    except (requests.RequestException, ValueError) as exc:
+        raise HTTPException(502, "Transcription unavailable") from exc
     if transcript is None:
         raise HTTPException(
             status_code=502,

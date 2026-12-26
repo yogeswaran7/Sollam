@@ -678,11 +678,32 @@
     #care-audio {width:100%}
     #large-card {width:min(94vw,680px);background:var(--card);color:var(--text-primary);border:0;border-radius:20px}
     #large-card p {white-space:pre-wrap;font-size:1.8em;margin-bottom:24px}
-    #dialogue {display:grid;gap:10px;max-height:40vh;overflow:auto}
-    #dialogue p {padding:12px;border-radius:14px;max-width:90%;font-size:1.15em}
+    #screen-care.chatting {gap:8px;padding-bottom:90px}
+    .chatting #care-toolbar {display:flex;align-items:center;justify-content:space-between;order:-1}
+    #care-toolbar #emergency-btn {min-height:48px;background:#b3261e;border-radius:50%;padding:0;position:static;width:48px;height:48px;animation:none}
+    #care-toolbar:has(#care-back[hidden]) {display:none}
+    #care-back {width:100%}
+    .chatting #care-back {width:auto}
+    .chatting .hero-subtext {display:none}
+    #screen-care.chatting #care-back {order:-1;align-self:flex-start;background:transparent;border:0;min-height:44px;padding:4px}
+    #conversation {padding:14px;gap:10px}
+    .chat-row {display:grid;grid-template-columns:1fr 1fr;gap:8px}
+    #conversation :is(button,select) {min-height:50px;padding:8px;border-radius:12px}
+    #conversation #modes {background:var(--input-bg);padding:4px;border-radius:16px}
+    #modes button {border:none;background:transparent}
+    #conversation #listen,#conversation #mine {background:#a33d27;color:white;border:none}
+    #conversation #listen {min-height:60px;font-size:1.1em}
+    #conversation #listen.busy {background:#166052}
+    #conversation #theirs,#conversation #clear-chat {background:transparent;border:0;text-decoration:underline}
+    #conversation small {color:var(--text-secondary);font-size:.9em}
+    #listen-status:empty,#interim:empty {display:none}
+    #listen-status {padding:10px;background:var(--input-bg);border-radius:12px}
+    #dialogue {display:grid;align-content:start;gap:10px;min-height:90px;max-height:32dvh;overflow:auto}
+    #dialogue:empty::before {content:"Captions and typed messages appear here.";text-align:center;padding:18px;color:var(--text-secondary)}
+    #dialogue p {padding:12px;border-radius:14px;max-width:90%;font-size:1.15em;white-space:pre-wrap}
     .theirs {background:var(--input-bg);justify-self:start}
     .mine {background:var(--pill-active-bg);color:var(--pill-active-text);justify-self:end}
-    #reply {font:inherit}
+    #reply {font:inherit;min-height:72px}
     #interim {font-style:italic}
     #sos-dialog {width:min(92vw,430px);color:var(--text-primary);background:var(--card);border:0;border-radius:18px;overflow-wrap:anywhere}
     #sos-dialog button,#remove-contact {min-height:60px;padding:14px;border-radius:14px;font:inherit;border:1px solid var(--border);background:var(--card);color:var(--text-primary)}
@@ -781,6 +802,26 @@
 
     .nav-tab.active {
       color: #C44D34;
+    }
+    #my-board {display:block}
+    #my-board summary {cursor:pointer;font-weight:700;font-size:1.12em}
+    #my-board button,#save-clip,#response-card button {min-height:64px;border:1px solid var(--input-border);border-radius:14px;padding:10px;background:var(--input-bg);color:var(--text-primary);font:inherit;overflow-wrap:anywhere}
+    #my-board small {display:block;color:var(--text-secondary);font-size:.85em}
+    #response-grid,#clips>div {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:10px 0}
+    #clips>div {grid-template-columns:minmax(0,1fr) auto}
+    #clips button:first-child {text-align:left;font-weight:600}
+    #clip-player,#print-board {width:100%}
+    #response-card {width:min(94vw,680px);text-align:center;border:0;border-radius:22px;background:var(--card);color:var(--text-primary);overflow-wrap:anywhere;font-size:1.5em}
+    #response-card strong {font-size:1.7em}
+    #response-card::backdrop {background:#000a}
+    @media print {
+      body>*:not(main),main>*:not(#screen-speak),#screen-speak>*:not(#my-board),
+      #my-board>p,#my-board>audio,#print-board,#clips button:last-child {display:none!important}
+      main.app-shell {max-width:none;padding:0}
+      #my-board,#my-board * {background:white!important;color:black!important}
+      #my-board button {border:2px solid black;font-size:18pt;break-inside:avoid}
+      #clips>div {display:block;break-inside:avoid}
+      #clips button {width:100%}
     }
   </style>
 </head>
@@ -985,6 +1026,17 @@
         <p class="hero-subtext">Choose a language and feeling, then tap Speak for Me.</p>
       </div>
 
+      <details class="card" id="my-board">
+        <summary>My phrases &amp; reply board<span id="clip-total"></span></summary>
+        <p>Save a message after speaking it. Tap a saved phrase to replay its original voice, even if the connection drops while Sollam is open.</p>
+        <div id="clips"></div>
+        <p id="board-note" role="status"></p>
+        <audio controls hidden id="clip-player"></audio>
+        <strong>Tap to show silently</strong>
+        <div id="response-grid"></div>
+        <button id="print-board">Print board with saved phrases</button>
+      </details>
+      <dialog id="response-card"><strong></strong><p></p><form method="dialog"><button>Close</button></form></dialog>
       <div class="card">
         <p class="card-label">LANGUAGE</p>
         <div class="h-scroll" data-lang-row></div>
@@ -1010,6 +1062,8 @@
             <div class="wave-bar"></div>
           </div>
           <audio id="speak-audio" controls autoplay></audio>
+          <button id="save-clip">Save this voice message</button>
+          <small>Text and audio stay in this browser after sign-out. Use a private device.</small>
         </div>
       </div>
     </section>
@@ -1025,7 +1079,7 @@
         <button data-tool="passport"><b>☷</b><span>Communication Card<small>Explain how to communicate with me</small></span>›</button>
         <button data-tool="conversation"><b>≋</b><span>Live Conversation<small>Read captions and type replies</small></span>›</button>
       </div>
-      <button id="care-back" hidden>← All care tools</button>
+      <div id="care-toolbar"><button id="care-back" hidden>← All care tools</button></div>
       <div id="pain" class="card" hidden>
         <h2>Where does it hurt?</h2>
         <div class="choices" id="view"></div>
@@ -1062,22 +1116,25 @@
         <span role="status" id="passport-status"></span>
       </div>
       <div id="conversation" class="card" hidden>
-        <h2>Live Conversation</h2>
-        <p>Ask permission before listening. Your browser may send speech to its captioning service. Captions can contain mistakes.</p>
-        <label for="caption-lang">Language being spoken</label>
-        <select id="caption-lang"></select>
-        <button id="listen">Start live captions</button>
+        <div class="chat-row">
+          <select id="caption-lang" aria-label="Spoken language"></select>
+          <button id="clear-chat">Clear chat</button>
+        </div>
+        <div class="chat-row" id="modes">
+          <button id="live-mode" aria-pressed="true">Live captions</button>
+          <button id="clip-mode" aria-pressed="false">Short recording</button>
+        </div>
+        <small id="privacy"></small>
+        <button id="listen"></button>
         <p id="listen-status" role="status"></p>
         <div id="dialogue" role="log" aria-label="Conversation"></div>
         <p id="interim"></p>
-        <label for="reply">Type a message</label>
-        <textarea rows="3" id="reply" placeholder="Write your reply or pass the phone"></textarea>
-        <div class="choices">
-          <button id="mine">My reply</button>
-          <button id="theirs">Their message</button>
+        <textarea rows="2" id="reply" aria-label="Message" placeholder="Type a reply or pass the phone"></textarea>
+        <div class="chat-row">
+          <button id="display-reply">Show big</button>
+          <button id="mine">Add reply ↑</button>
         </div>
-        <button id="display-reply">Show my reply in large text</button>
-        <button id="clear-chat">Clear conversation</button>
+        <button id="theirs">Add as their message</button>
       </div>
       <div class="card" id="care-review" hidden>
         <label for="care-text">My message in English</label>
@@ -1317,6 +1374,9 @@
 
     function switchScreen(name) {
       if (currentScreen === "care" && name !== "care") {stopListening(); resetPlayback();}
+      if (currentScreen === "speak" && name !== "speak") {stopClip(); speakAudio.pause();}
+      if (name !== "care") document.body.append(emergencyBtn);
+      else if (tool === "conversation") care("care-toolbar").append(emergencyBtn);
       currentScreen = name;
       Object.entries(screens).forEach(([key, el]) => {
         el.classList.toggle("active", key === name);
@@ -1366,6 +1426,8 @@
 
           btn.addEventListener("click", () => {
             currentLanguage = lang.code;
+            captionLang.value = currentLanguage;
+            renderResponses();
             resetPlayback();
             saveProfile();
             document.querySelectorAll(".lang-chip").forEach((c) => {
@@ -1568,6 +1630,133 @@
     const speakResult = document.getElementById("speak-result");
     const speakAudio = document.getElementById("speak-audio");
 
+    // Only explicitly saved clips persist. Keep the original language and delivery.
+    const board = document.getElementById("my-board");
+    const clips = document.getElementById("clips");
+    const boardNote = document.getElementById("board-note");
+    const saveClip = document.getElementById("save-clip");
+    const clipPlayer = document.getElementById("clip-player");
+    let boardDB, lastSpeech, clipURL;
+    function openBoard() {
+      return new Promise((resolve,reject) => {
+        const request = indexedDB.open("sollam-clips-" + profile.id,1);
+        request.onupgradeneeded = () => request.result.createObjectStore("clips",{keyPath:"key"});
+        request.onsuccess = () => resolve(request.result);
+        request.onerror = () => reject(request.error);
+      });
+    }
+    async function storeClips(action) {
+      const db = await (boardDB ||= openBoard());
+      return new Promise((resolve,reject) => {
+        const tx = db.transaction("clips","readwrite");
+        const request = action(tx.objectStore("clips"));
+        tx.oncomplete = () => resolve(request.result);
+        tx.onabort = () => reject(tx.error);
+      });
+    }
+    function stopClip() {
+      clipPlayer.pause();
+      clipPlayer.removeAttribute("src");
+      clipPlayer.hidden = true;
+      if (clipURL) URL.revokeObjectURL(clipURL);
+      clipURL = null;
+    }
+    async function refreshBoard() {
+      const entries = await storeClips(store=>store.getAll());
+      clips.replaceChildren();
+      for (const item of entries.sort((a,b)=>b.saved-a.saved)) {
+        const row = document.createElement("div");
+        const play = document.createElement("button");
+        const remove = document.createElement("button");
+        const detail = document.createElement("small");
+        detail.textContent = "▶ " + item.language + " · " + item.emotion;
+        play.textContent = item.text;
+        play.append(detail);
+        play.onclick = async () => {
+          speakAudio.pause();
+          stopClip();
+          clipURL = URL.createObjectURL(item.audio);
+          clipPlayer.src = clipURL;
+          clipPlayer.hidden = false;
+          boardNote.textContent = item.text;
+          try { await clipPlayer.play(); }
+          catch { boardNote.textContent = "Use Play below, or show the text."; }
+        };
+        remove.textContent = "Delete";
+        remove.setAttribute("aria-label","Delete "+item.text);
+        remove.onclick = async () => {
+          if (!confirm("Delete this phrase and its saved audio from this browser?")) return;
+          try {
+            stopClip();
+            await storeClips(store=>store.delete(item.key));
+            await refreshBoard();
+            boardNote.textContent = "Phrase deleted.";
+          } catch {boardNote.textContent = "Could not delete this phrase.";}
+        };
+        row.append(play,remove);
+        clips.append(row);
+      }
+      board.open = entries.length > 0;
+      document.getElementById("clip-total").textContent = entries.length ? " · "+entries.length : "";
+    }
+    saveClip.onclick = async () => {
+      const speech = lastSpeech;
+      if (!speech || saveClip.disabled) return;
+      saveClip.disabled = true;
+      saveClip.textContent = "Saving…";
+      try {
+        const {url,text,language,emotion} = speech;
+        const response = await fetch(url);
+        if (!response.ok) throw Error();
+        const audio = await response.blob();
+        if (!audio.size || !audio.type.startsWith("audio/")) throw Error();
+        await storeClips(store=>store.put({key:JSON.stringify([language,emotion,text]),text,language,emotion,audio,saved:Date.now()}));
+        await refreshBoard();
+        saveClip.textContent = "Saved to My phrases";
+        boardNote.textContent = "Tap a phrase to play it.";
+      } catch {
+        saveClip.disabled = false;
+        saveClip.textContent = "Save failed · Retry";
+      }
+    };
+    refreshBoard().catch(()=>{boardNote.textContent="Device storage unavailable. You can still print the board.";});
+
+    // Common responses remain visible without a speech request.
+    const responses = {
+      "ta-IN":["ஆம்","இல்லை","நிறுத்துங்கள்","காத்திருங்கள்","மீண்டும் சொல்லுங்கள்","உதவி வேண்டும்"],
+      "hi-IN":["हाँ","नहीं","रुकिए","थोड़ा इंतज़ार करें","फिर से कहिए","मुझे मदद चाहिए"],
+      "te-IN":["అవును","లేదు","ఆపండి","వేచి ఉండండి","మళ్లీ చెప్పండి","సహాయం కావాలి"],
+      "kn-IN":["ಹೌದು","ಇಲ್ಲ","ನಿಲ್ಲಿಸಿ","ಕಾಯಿರಿ","ಮತ್ತೆ ಹೇಳಿ","ಸಹಾಯ ಬೇಕು"],
+      "ml-IN":["അതെ","ഇല്ല","നിർത്തൂ","കാത്തിരിക്കൂ","വീണ്ടും പറയൂ","സഹായം വേണം"],
+      "mr-IN":["हो","नाही","थांबा","थोडा वेळ द्या","पुन्हा सांगा","मदत हवी आहे"],
+      "bn-IN":["হ্যাঁ","না","থামুন","অপেক্ষা করুন","আবার বলুন","সাহায্য চাই"],
+      "gu-IN":["હા","ના","રોકો","રાહ જુઓ","ફરી કહો","મદદ જોઈએ છે"],
+      "pa-IN":["ਹਾਂ","ਨਹੀਂ","ਰੁਕੋ","ਉਡੀਕ ਕਰੋ","ਦੁਬਾਰਾ ਕਹੋ","ਮਦਦ ਚਾਹੀਦੀ ਹੈ"],
+      "od-IN":["ହଁ","ନା","ବନ୍ଦ କରନ୍ତୁ","ଅପେକ୍ଷା କରନ୍ତୁ","ପୁଣି କୁହନ୍ତୁ","ସାହାଯ୍ୟ ଦରକାର"]
+    };
+    const displayBoard = document.getElementById("response-grid");
+    function renderResponses() {
+      displayBoard.replaceChildren();
+      responses[currentLanguage].forEach((text,i)=>{
+        const btn = document.createElement("button");
+        const gloss = document.createElement("small");
+        gloss.textContent = ["Yes","No","Stop","Please wait","Please repeat","I need help"][i];
+        btn.textContent = text;
+        btn.lang = currentLanguage === "od-IN" ? "or" : currentLanguage;
+        gloss.lang = "en";
+        btn.append(gloss);
+        btn.onclick = () => {
+          const dialog = document.getElementById("response-card");
+          dialog.querySelector("strong").textContent = text;
+          dialog.querySelector("p").textContent = gloss.textContent;
+          dialog.showModal();
+        };
+        displayBoard.append(btn);
+      });
+    }
+    renderResponses();
+    document.getElementById("print-board").onclick = ()=>window.print();
+
     async function runSpeak(text, audioEl, resultEl, errEl, emotionOverride = null) {
       const langObj = getLanguage(currentLanguage);
       const emoKey = emotionOverride || currentEmotion;
@@ -1588,6 +1777,10 @@
       const data = await res.json();
       if (!res.ok) throw new Error(data.detail || data.error || "Unable to speak");
 
+      if (currentScreen !== "speak") return;
+      lastSpeech = {url:data.audio_url,text,language:langObj.name,emotion:selectedEmotionLabel};
+      saveClip.textContent = "Save this voice message";
+      saveClip.disabled = false;
       resultEl.classList.add("visible");
       await playFreshAudio(audioEl, data.audio_url);
     }
@@ -1600,6 +1793,9 @@
         return;
       }
 
+      stopClip();
+      speakAudio.pause();
+      speakResult.classList.remove("visible");
       speakBtn.disabled = true;
       speakBtn.textContent = "⏳ Speaking...";
       try {
@@ -1645,6 +1841,10 @@
 
     function openCare(key, title) {
       stopListening();
+      care("screen-care").classList.toggle("chatting",key === "conversation");
+      if (key === "conversation" && !Recognition) captionStatus.textContent = canRecord ?
+        "Live captions aren’t available here. Record a short phrase or type below." : "Microphone features unavailable. Take turns typing below.";
+      (key === "conversation" ? care("care-toolbar") : document.body).append(emergencyBtn);
       tool = key;
       care("care-title").textContent = title;
       care("care-menu").hidden = !!key;
@@ -1823,13 +2023,8 @@
     const listen = care("listen"), captionLang = care("caption-lang"), reply = care("reply");
     const chat = care("dialogue"), captionStatus = care("listen-status");
     for (const lang of [...LANGUAGES,{name:"English",code:"en-IN"}])
-      captionLang.add(new Option(lang.name,lang.code === "od-IN" ? "or-IN" : lang.code));
-    captionLang.value = currentLanguage === "od-IN" ? "or-IN" : currentLanguage;
-    let recognizer = null;
-    if (!Recognition) {
-      listen.disabled = true;
-      captionStatus.textContent = "Live captions unavailable in this browser. Take turns typing below.";
-    }
+      captionLang.add(new Option(lang.name,lang.code));
+    captionLang.value = currentLanguage;
     function addLine(who, text) {
       const line = document.createElement("p");
       line.textContent = who + " · " + text;
@@ -1837,46 +2032,132 @@
       chat.append(line);
       chat.scrollTop = chat.scrollHeight;
     }
-    function stopListening(note = "Microphone off") {
-      const active = recognizer;
-      recognizer = null;
-      if (active) {
-        active.abort();
-        captionStatus.textContent = note;
+    const canRecord = !!(navigator.mediaDevices?.getUserMedia && window.MediaRecorder);
+    let recognizer = null, clipSession = null, recordingMode = !Recognition;
+    const liveMode = care("live-mode"), shortMode = care("clip-mode");
+    const denied = "Microphone blocked. Allow microphone access in your browser’s site settings, then retry.";
+    function refreshMic() {
+      liveMode.disabled = !Recognition;
+      shortMode.disabled = !canRecord;
+      liveMode.setAttribute("aria-pressed", !recordingMode);
+      shortMode.setAttribute("aria-pressed", recordingMode);
+      captionLang.disabled = !!(recognizer || clipSession);
+      listen.classList.toggle("busy",captionLang.disabled);
+      listen.disabled = recordingMode ? !canRecord : !Recognition;
+      listen.textContent = recognizer ? "■ Stop captions" : recordingMode ? "● Record a phrase" : "● Start listening";
+      care("privacy").textContent = recordingMode ?
+        "Ask first. Audio goes to Sarvam after recording stops (up to 20 seconds)." :
+        "Ask first. Your browser may process speech online. Captions can contain mistakes.";
+    }
+    function releaseMic(session) {
+      clearTimeout(session.timer);
+      session.stream?.getTracks().forEach(track=>track.stop());
+    }
+    function stopListening(note = "") {
+      const active = recognizer, clip = clipSession;
+      recognizer = clipSession = null;
+      if (clip) {
+        clip.controller.abort();
+        if (clip.recorder?.state === "recording") clip.recorder.stop();
+        releaseMic(clip);
       }
+      if (active) active.abort();
+      captionStatus.textContent = note;
       care("interim").textContent = "";
-      listen.textContent = "Start live captions";
-      captionLang.disabled = false;
+      refreshMic();
+    }
+    function mode(record) {
+      recordingMode = record;
+      stopListening();
+    }
+    liveMode.onclick = () => {if(recordingMode) mode(false);};
+    shortMode.onclick = () => {if(!recordingMode) mode(true);};
+    refreshMic();
+
+    async function recordPhrase() {
+      const session = clipSession = {controller:new AbortController()};
+      refreshMic();
+      listen.textContent = "Cancel";
+      captionStatus.textContent = "Allow microphone access to begin.";
+      try {
+        session.stream = await navigator.mediaDevices.getUserMedia({audio:true});
+        if (clipSession !== session) return releaseMic(session);
+        const recorder = session.recorder = new MediaRecorder(session.stream);
+        const parts = [];
+        recorder.ondataavailable = e => {if(e.data.size) parts.push(e.data);};
+        recorder.onerror = () => {if(clipSession === session) stopListening("Recording failed. Try again or type below.");};
+        recorder.onstop = async () => {
+          releaseMic(session);
+          if (session !== clipSession) return;
+          if (!parts.length) return stopListening("No audio recorded. Try a longer phrase.");
+          listen.textContent = "Cancel";
+          captionStatus.textContent = "Transcribing…";
+          const type = recorder.mimeType || parts[0].type;
+          const ext = type.includes("mp4") ? "mp4" : type.includes("ogg") ? "ogg" : "webm";
+          const form = new FormData();
+          form.append("file",new Blob(parts,{type}),"speech."+ext);
+          form.append("language_code",captionLang.value);
+          try {
+            const res = await fetch("/transcribe",{method:"POST",body:form,signal:session.controller.signal});
+            const data = await res.json();
+            if (session !== clipSession) return;
+            if (res.status === 401) return stopListening("Session expired. Sign in again.");
+            if (!res.ok) return stopListening("Transcription unavailable. Try live captions or type below.");
+            const transcript = data.transcript?.trim();
+            if (transcript) addLine("Them",transcript);
+            stopListening(transcript ? "" : "No speech detected. Try again closer to the microphone.");
+          } catch {
+            if (session === clipSession) stopListening("Could not reach transcription. Check your connection.");
+          }
+        };
+        recorder.start();
+        listen.textContent = "■ Stop & transcribe";
+        captionStatus.textContent = "Recording… Speak now.";
+        session.timer = setTimeout(()=>{if(recorder.state==="recording") recorder.stop();},20000);
+      } catch (err) {
+        if (clipSession === session) stopListening(err.name==="NotAllowedError" ? denied : "Microphone unavailable. Check your input device.");
+      }
+    }
+    function liveFailed(error) {
+      const reasons = {
+        "not-allowed":denied,
+        "audio-capture":"Microphone unavailable. Check your input device or close other recording apps.",
+        "no-speech":"No speech detected. Tap Start listening and speak close to the microphone.",
+        "network":"Browser captions lost connection.",
+        "service-not-allowed":"Browser caption service is blocked.",
+        "language-not-supported":"Browser captions don’t support this language."
+      };
+      const fallback = canRecord && !["not-allowed","audio-capture","no-speech"].includes(error);
+      if (fallback) recordingMode = true;
+      stopListening((reasons[error] || "Browser captions unavailable.") +
+        (fallback ? " Tap Record a phrase to use Sarvam." : ""));
     }
     listen.onclick = () => {
-      if (recognizer) return stopListening();
-      const session = recognizer = new Recognition();
-      session.lang = captionLang.value;
-      session.continuous = true;
-      session.interimResults = true;
-      listen.textContent = "Stop listening";
-      captionLang.disabled = true;
-      captionStatus.textContent = "Waiting for microphone…";
-      session.onstart = () => {
-        if (recognizer === session) captionStatus.textContent = "Listening…";
-      };
-      session.onresult = event => {
-        if (recognizer !== session) return;
-        let pendingText = "";
-        for (let i=event.resultIndex; i<event.results.length; i++) {
-          const result = event.results[i];
-          if (result.isFinal) addLine("Them",result[0].transcript);
-          else pendingText += result[0].transcript;
-        }
-        care("interim").textContent = pendingText;
-      };
-      session.onerror = () => {
-        if (recognizer === session) stopListening("Could not hear speech. Check microphone access or take turns typing.");
-      };
-      session.onend = () => {
-        if (recognizer === session) stopListening("Captions ended. Tap Start to listen again.");
-      };
-      try { session.start(); } catch { stopListening("Cannot start captions. Take turns typing."); }
+      if (clipSession?.recorder?.state === "recording") return clipSession.recorder.stop();
+      if (clipSession || recognizer) return stopListening("Microphone off");
+      if (recordingMode) return recordPhrase();
+      try {
+        const session = recognizer = new Recognition();
+        session.lang = captionLang.value === "od-IN" ? "or-IN" : captionLang.value;
+        session.continuous = true;
+        session.interimResults = true;
+        refreshMic();
+        captionStatus.textContent = "Starting microphone…";
+        session.onstart = () => {if (recognizer === session) captionStatus.textContent = "Listening…";};
+        session.onresult = event => {
+          if (recognizer !== session) return;
+          let pendingText = "";
+          for (let i=event.resultIndex; i<event.results.length; i++) {
+            const result = event.results[i];
+            if (result.isFinal) addLine("Them",result[0].transcript);
+            else pendingText += result[0].transcript;
+          }
+          care("interim").textContent = pendingText;
+        };
+        session.onerror = e => {if (recognizer === session) liveFailed(e.error);};
+        session.onend = () => {if (recognizer === session) stopListening("Captions ended. Tap Start listening to resume.");};
+        session.start();
+      } catch {liveFailed("service-not-allowed");}
     };
     for (const [id,who] of [["mine","Me"],["theirs","Them"]]) {
       care(id).onclick = () => {
@@ -1886,8 +2167,9 @@
       };
     }
     care("display-reply").onclick = () => {
-      if (!reply.value.trim()) return reply.focus();
-      care("large-card").querySelector("p").textContent = reply.value;
+      const text = reply.value.trim() || chat.querySelector(".mine:last-child")?.textContent.slice(5);
+      if (!text) return reply.focus();
+      care("large-card").querySelector("p").textContent = text;
       care("large-card").showModal();
     };
     care("clear-chat").onclick = () => {
@@ -1981,7 +2263,7 @@
     renderQuickPhrases();
     syncPatientName(patientName);
     updateCharCount();
-    switchScreen("call");
+    switchScreen("speak");
   </script>
   {% endif %}
 </body>

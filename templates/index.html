@@ -1842,7 +1842,7 @@
     function openCare(key, title) {
       stopListening();
       care("screen-care").classList.toggle("chatting",key === "conversation");
-      if (key === "conversation" && !Recognition) captionStatus.textContent = canRecord ?
+      if (key === "conversation" && !Recognition && !canRecord) captionStatus.textContent = canRecord ?
         "Live captions aren’t available here. Record a short phrase or type below." : "Microphone features unavailable. Take turns typing below.";
       (key === "conversation" ? care("care-toolbar") : document.body).append(emergencyBtn);
       tool = key;
@@ -2033,27 +2033,31 @@
       chat.scrollTop = chat.scrollHeight;
     }
     const canRecord = !!(navigator.mediaDevices?.getUserMedia && window.MediaRecorder);
-    let recognizer = null, clipSession = null, recordingMode = !Recognition;
+    let recognizer = null, clipSession = null, recordingMode = false;
+    let liveActive = false, startupTimer, restartTimer, emptyStarts = 0;
     const liveMode = care("live-mode"), shortMode = care("clip-mode");
     const denied = "Microphone blocked. Allow microphone access in your browser’s site settings, then retry.";
     function refreshMic() {
-      liveMode.disabled = !Recognition;
+      liveMode.disabled = !Recognition && !canRecord;
       shortMode.disabled = !canRecord;
       liveMode.setAttribute("aria-pressed", !recordingMode);
       shortMode.setAttribute("aria-pressed", recordingMode);
-      captionLang.disabled = !!(recognizer || clipSession);
+      captionLang.disabled = !!(liveActive || clipSession);
       listen.classList.toggle("busy",captionLang.disabled);
-      listen.disabled = recordingMode ? !canRecord : !Recognition;
-      listen.textContent = recognizer ? "■ Stop captions" : recordingMode ? "● Record a phrase" : "● Start listening";
+      listen.disabled = recordingMode ? !canRecord : liveMode.disabled;
+      listen.textContent = liveActive ? "■ Stop captions" : recordingMode ? "● Record a phrase" : "● Start listening";
       care("privacy").textContent = recordingMode ?
         "Ask first. Audio goes to Sarvam after recording stops (up to 20 seconds)." :
-        "Ask first. Your browser may process speech online. Captions can contain mistakes.";
+        "Ask first. Live audio may be processed online by your browser or Sarvam.";
     }
     function releaseMic(session) {
       clearTimeout(session.timer);
       session.stream?.getTracks().forEach(track=>track.stop());
     }
     function stopListening(note = "") {
+      liveActive = false;
+      clearTimeout(startupTimer);
+      clearTimeout(restartTimer);
       const active = recognizer, clip = clipSession;
       recognizer = clipSession = null;
       if (clip) {
@@ -2074,46 +2078,62 @@
     shortMode.onclick = () => {if(!recordingMode) mode(true);};
     refreshMic();
 
-    async function recordPhrase() {
-      const session = clipSession = {controller:new AbortController()};
+    async function transcribePart(session, parts, type) {
+      if (clipSession !== session || !parts.length) return;
+      const ext = type.includes("mp4") ? "mp4" : type.includes("ogg") ? "ogg" : "webm";
+      const form = new FormData();
+      form.append("file",new Blob(parts,{type}),"speech."+ext);
+      form.append("language_code",captionLang.value);
+      const res = await fetch("/transcribe",{method:"POST",body:form,signal:session.controller.signal});
+      if (clipSession !== session) return;
+      if (res.status === 401) return stopListening("Session expired. Sign in again.");
+      if (!res.ok) return stopListening("Sarvam could not transcribe the audio. Check the connection and service settings.");
+      const data = await res.json();
+      if (clipSession !== session) return;
+      const text = data.transcript?.trim();
+      if (text) addLine("Them",text);
+      if (!session.live) stopListening(text ? "" : "No speech detected. Try again closer to the microphone.");
+      else captionStatus.textContent = text ? "Listening · Sarvam" : "Listening · waiting for speech…";
+    }
+    function capturePart(session) {
+      const parts = [];
+      const recorder = session.recorder = new MediaRecorder(session.stream);
+      recorder.ondataavailable = e => {if(e.data.size) parts.push(e.data);};
+      recorder.onerror = () => {if(clipSession === session) stopListening("Recording failed. Check your microphone.");};
+      recorder.onstop = () => {
+        if (session !== clipSession) return;
+        clearTimeout(session.timer);
+        if (!session.stream.active) return stopListening("Microphone disconnected. Reconnect and try again.");
+        if (!parts.length) return stopListening("No audio recorded. Try again.");
+        if (session.live) {
+          // Each new recording has its own audio container header. Keep uploads in order.
+          if (session.pending >= 4) return stopListening("Connection too slow for captions. Try short recording.");
+          try { capturePart(session); }
+          catch { return stopListening("Could not restart the microphone."); }
+        } else {
+          releaseMic(session);
+          listen.textContent = "Cancel";
+          captionStatus.textContent = "Transcribing…";
+        }
+        session.pending++;
+        session.queue = session.queue.then(()=>transcribePart(session,parts,recorder.mimeType || parts[0].type))
+          .catch(()=>{if(session === clipSession) stopListening("Transcription failed. Check your connection.");})
+          .finally(()=>session.pending--);
+      };
+      recorder.start();
+      session.timer = setTimeout(()=>{if(recorder.state==="recording") recorder.stop();},session.live ? 4000 : 20000);
+    }
+    async function recordPhrase(live = false) {
+      const session = clipSession = {controller:new AbortController(),live,pending:0,queue:Promise.resolve()};
       refreshMic();
       listen.textContent = "Cancel";
       captionStatus.textContent = "Allow microphone access to begin.";
       try {
         session.stream = await navigator.mediaDevices.getUserMedia({audio:true});
         if (clipSession !== session) return releaseMic(session);
-        const recorder = session.recorder = new MediaRecorder(session.stream);
-        const parts = [];
-        recorder.ondataavailable = e => {if(e.data.size) parts.push(e.data);};
-        recorder.onerror = () => {if(clipSession === session) stopListening("Recording failed. Try again or type below.");};
-        recorder.onstop = async () => {
-          releaseMic(session);
-          if (session !== clipSession) return;
-          if (!parts.length) return stopListening("No audio recorded. Try a longer phrase.");
-          listen.textContent = "Cancel";
-          captionStatus.textContent = "Transcribing…";
-          const type = recorder.mimeType || parts[0].type;
-          const ext = type.includes("mp4") ? "mp4" : type.includes("ogg") ? "ogg" : "webm";
-          const form = new FormData();
-          form.append("file",new Blob(parts,{type}),"speech."+ext);
-          form.append("language_code",captionLang.value);
-          try {
-            const res = await fetch("/transcribe",{method:"POST",body:form,signal:session.controller.signal});
-            const data = await res.json();
-            if (session !== clipSession) return;
-            if (res.status === 401) return stopListening("Session expired. Sign in again.");
-            if (!res.ok) return stopListening("Transcription unavailable. Try live captions or type below.");
-            const transcript = data.transcript?.trim();
-            if (transcript) addLine("Them",transcript);
-            stopListening(transcript ? "" : "No speech detected. Try again closer to the microphone.");
-          } catch {
-            if (session === clipSession) stopListening("Could not reach transcription. Check your connection.");
-          }
-        };
-        recorder.start();
-        listen.textContent = "■ Stop & transcribe";
-        captionStatus.textContent = "Recording… Speak now.";
-        session.timer = setTimeout(()=>{if(recorder.state==="recording") recorder.stop();},20000);
+        capturePart(session);
+        listen.textContent = live ? "■ Stop captions" : "■ Stop & transcribe";
+        captionStatus.textContent = live ? "Listening · Sarvam captions arrive every few seconds." : "Recording… Speak now.";
       } catch (err) {
         if (clipSession === session) stopListening(err.name==="NotAllowedError" ? denied : "Microphone unavailable. Check your input device.");
       }
@@ -2128,14 +2148,24 @@
         "language-not-supported":"Browser captions don’t support this language."
       };
       const fallback = canRecord && !["not-allowed","audio-capture","no-speech"].includes(error);
-      if (fallback) recordingMode = true;
-      stopListening((reasons[error] || "Browser captions unavailable.") +
-        (fallback ? " Tap Record a phrase to use Sarvam." : ""));
+      stopListening(reasons[error] || "Browser captions unavailable.");
+      if (fallback) {
+        liveActive = true;
+        recordPhrase(true);
+      }
     }
     listen.onclick = () => {
+      if (liveActive) return stopListening("Microphone off");
       if (clipSession?.recorder?.state === "recording") return clipSession.recorder.stop();
-      if (clipSession || recognizer) return stopListening("Microphone off");
+      if (clipSession) return stopListening("Microphone off");
       if (recordingMode) return recordPhrase();
+      liveActive = true;
+      emptyStarts = 0;
+      if (!Recognition) return recordPhrase(true);
+      startBrowserCaptions();
+    };
+    function startBrowserCaptions() {
+      if (!liveActive) return;
       try {
         const session = recognizer = new Recognition();
         session.lang = captionLang.value === "od-IN" ? "or-IN" : captionLang.value;
@@ -2143,9 +2173,27 @@
         session.interimResults = true;
         refreshMic();
         captionStatus.textContent = "Starting microphone…";
-        session.onstart = () => {if (recognizer === session) captionStatus.textContent = "Listening…";};
+        let received = false;
+        function restart() {
+          if (recognizer !== session) return;
+          clearTimeout(startupTimer);
+          recognizer = null;
+          session.abort();
+          if (!received && ++emptyStarts >= 3) return liveFailed("network");
+          captionStatus.textContent = "Resuming captions…";
+          restartTimer = setTimeout(startBrowserCaptions,350);
+        }
+        startupTimer = setTimeout(()=>{if(recognizer === session) liveFailed("network");},9000);
+        session.onstart = () => {
+          if (recognizer !== session) return;
+          clearTimeout(startupTimer);
+          captionStatus.textContent = "Listening…";
+        };
         session.onresult = event => {
           if (recognizer !== session) return;
+          clearTimeout(startupTimer);
+          received = true;
+          emptyStarts = 0;
           let pendingText = "";
           for (let i=event.resultIndex; i<event.results.length; i++) {
             const result = event.results[i];
@@ -2154,11 +2202,15 @@
           }
           care("interim").textContent = pendingText;
         };
-        session.onerror = e => {if (recognizer === session) liveFailed(e.error);};
-        session.onend = () => {if (recognizer === session) stopListening("Captions ended. Tap Start listening to resume.");};
+        session.onerror = e => {
+          if (recognizer !== session) return;
+          if (e.error === "no-speech" || e.error === "aborted") restart();
+          else liveFailed(e.error);
+        };
+        session.onend = restart;
         session.start();
       } catch {liveFailed("service-not-allowed");}
-    };
+    }
     for (const [id,who] of [["mine","Me"],["theirs","Them"]]) {
       care(id).onclick = () => {
         if (!reply.value.trim()) return reply.focus();

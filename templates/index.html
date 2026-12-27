@@ -801,7 +801,7 @@
       width: 100%;
       max-width: 480px;
       display: grid;
-      grid-template-columns: repeat(4, 1fr);
+      grid-template-columns: repeat(5, minmax(0,1fr));
       height: 100%;
     }
 
@@ -852,6 +852,22 @@
       #clips>div {display:block;break-inside:avoid}
       #clips button {width:100%}
     }
+    #tone-hint {display:block;font-size:12px;color:#C44D34;font-style:italic;margin-top:6px}
+    #tone-hint:empty,#voice-feedback:empty {display:none}
+    @keyframes tone-pulse {50% {box-shadow:0 0 0 5px #c44d3444;border-color:#C44D34}}
+    .emotion-options .suggested {animation:tone-pulse 1s 1}
+    @media(prefers-reduced-motion:reduce){.emotion-options .suggested {animation:none;outline:2px solid #C44D34}}
+    #voice-feedback {display:flex;flex-wrap:wrap;gap:6px;font-size:13px}
+    #voice-feedback button,.history-item button {font:inherit;font-size:13px;background:white;color:#302923;border:1px solid #E0D9D0;border-radius:999px;padding:9px 12px;min-height:44px;cursor:pointer}
+    #screen-history h1 {font-size:1em;color:#C44D34;letter-spacing:.08em}
+    #history-list {display:grid;gap:12px;margin-top:16px}
+    .history-item {background:white;color:#211b18;border:1px solid #E0D9D0;border-radius:12px;padding:16px;overflow-wrap:anywhere}
+    .history-item p {font-size:1.25em;white-space:pre-wrap;line-height:1.45;margin:0}
+    .history-item small {display:block;margin:10px 0;color:#625952}
+    .history-item i {display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px}
+    body.hi-contrast .history-item {background:var(--card);color:var(--text-primary);border-color:var(--border)}
+    body.hi-contrast .history-item small {color:var(--text-secondary)}
+    body.hi-contrast #tone-hint,body.hi-contrast #screen-history h1 {color:#ff9d85}
   </style>
 </head>
 <body>
@@ -1123,6 +1139,7 @@
         <form method="dialog"><button>Close</button><button type="button" id="say-response">Speak</button></form></dialog>
       <div class="card emotion-picker" role="group" aria-label="Emotion">
         <strong>Emotion</strong>
+        <span id="tone-hint" role="status"></span>
         <div class="emotion-options"></div>
       </div>
 
@@ -1130,6 +1147,7 @@
         <p class="card-label">YOUR MESSAGE</p>
         <div class="h-scroll" data-phrases-row="speak"></div>
         <textarea aria-label="Your message" dir="auto" id="speak-textarea" class="msg-textarea" placeholder="Type what you want to say..."></textarea>
+        <small>After four words, your draft goes to Sarvam for a tone suggestion. Generated messages and submitted ratings are saved on the server.</small>
         <button id="speak-btn" type="button" class="cta-btn">🔊 Speak for Me</button>
         <div class="message-actions">
           <button type="button" id="prepare-translation">Translate English</button>
@@ -1157,6 +1175,7 @@
             <audio id="other-audio" hidden controls></audio>
             <button id="use-tone" hidden>Use this version</button>
           </details>
+          <div id="voice-feedback" role="status"></div>
           <button id="save-clip">Save this voice message</button>
           <small>Text and audio stay in this browser after sign-out. Use a private device.</small>
         </div>
@@ -1261,6 +1280,12 @@
     </section>
 
     <!-- SETUP SCREEN -->
+    <section id="screen-history" class="screen" aria-label="Communication History">
+      <h1>COMMUNICATION HISTORY</h1>
+      <p>Every message you spoke, saved.</p>
+      <div id="history-list" aria-live="polite"></div>
+    </section>
+
     <section id="screen-setup" class="screen" aria-label="Settings Screen">
       <div class="hero">
         <h1 class="hero-heading">Settings</h1>
@@ -1371,6 +1396,10 @@
       <button type="button" class="nav-tab" data-screen="setup">
         <span class="nav-icon" aria-hidden="true">⚙️</span>
         <span>Settings</span>
+      </button>
+      <button type="button" class="nav-tab" data-screen="history">
+        <span class="nav-icon" aria-hidden="true">📋</span>
+        <span>History</span>
       </button>
     </div>
   </nav>
@@ -1502,6 +1531,7 @@
       call: document.getElementById("screen-call"),
       care: document.getElementById("screen-care"),
       setup: document.getElementById("screen-setup"),
+      history: document.getElementById("screen-history"),
     };
     const navTabs = document.querySelectorAll(".nav-tab");
     const emergencyBtn = document.getElementById("emergency-btn");
@@ -1512,6 +1542,8 @@
       if (name !== "care") document.body.append(emergencyBtn);
       else if (tool === "conversation") care("care-toolbar").append(emergencyBtn);
       currentScreen = name;
+      if (name === "history") loadHistory();
+      if (name !== "speak") dismissSuggestion();
       Object.entries(screens).forEach(([key, el]) => {
         el.classList.toggle("active", key === name);
       });
@@ -1622,6 +1654,84 @@
     const callCharCount = document.getElementById("call-char-count");
     const speakTextarea = document.getElementById("speak-textarea");
 
+    const hint = document.getElementById("tone-hint");
+    const suggestedTiles = {happy:"love",sad:"sad",fear:"urgent",confused:"calm",calm:"calm",angry:"urgent"};
+    let hintTimer, hintRequest, pulseTimer;
+    function dismissSuggestion() {
+      clearTimeout(hintTimer);
+      clearTimeout(pulseTimer);
+      hintRequest?.abort();
+      hint.textContent = "";
+      screens.speak.querySelector(".suggested")?.classList.remove("suggested");
+    }
+    speakTextarea.addEventListener("input",()=>{
+      dismissSuggestion();
+      const text = speakTextarea.value.trim();
+      if (text.split(/\s+/u).length < 4) return;
+      hintTimer = setTimeout(async ()=>{
+        const job = hintRequest = new AbortController();
+        try {
+          const response = await fetch("/suggest-emotion", {
+            method:"POST", headers:{"Content-Type":"application/json"},
+            body:JSON.stringify({text}), signal:job.signal
+          });
+          if (!response.ok) return;
+          const data = await response.json();
+          if (job.signal.aborted || currentScreen !== "speak" || speakTextarea.value.trim() !== text) return;
+          const choice = EMOTIONS.find(e=>e.id===suggestedTiles[data.suggested_emotion]);
+          if (!choice) return;
+          hint.textContent = "🤖 Sarvam 105B suggests: " + choice.title;
+          const tile = screens.speak.querySelector('[data-tone="'+choice.id+'"]');
+          tile.classList.add("suggested");
+          pulseTimer = setTimeout(()=>tile.classList.remove("suggested"),1000);
+        } catch { /* Suggestions are optional. Manual choices always work. */ }
+      },600);
+    });
+
+    const historyList = document.getElementById("history-list");
+    const toneColors = {love:"#c44d34",joy:"#ce8700",calm:"#28796e",urgent:"#b82029",sad:"#426aa4",playful:"#8748ae"};
+    let historyVersion = 0;
+    async function loadHistory() {
+      const version = ++historyVersion;
+      historyList.textContent = "Loading messages…";
+      try {
+        const response = await fetch("/history");
+        if (!response.ok) throw Error();
+        const entries = await response.json();
+        if (version !== historyVersion) return;
+        historyList.replaceChildren();
+        if (!entries.length) historyList.textContent = "No messages yet. Speak something to start your history.";
+        for (const entry of entries.reverse()) {
+          const tone = entry.emotion.toLowerCase();
+          const choice = EMOTIONS.find(e=>e.title.toLowerCase()===tone || e.id===tone)
+            || EMOTIONS.find(e=>e.id===suggestedTiles[tone]);
+          const card = document.createElement("article");
+          card.className = "history-item";
+          const message = document.createElement("p");
+          message.dir = "auto";
+          message.textContent = entry.text;
+          const meta = document.createElement("small");
+          const dot = document.createElement("i");
+          dot.style.backgroundColor = toneColors[choice?.id] || toneColors.calm;
+          const time = new Date(entry.timestamp).toLocaleTimeString("en-GB",{hour:"2-digit",minute:"2-digit"});
+          meta.append(dot,[choice?.title || entry.emotion || "Calm",entry.language,time].join(" · "));
+          const again = document.createElement("button");
+          again.textContent = "🔊 Speak again";
+          again.onclick = ()=>{
+            switchScreen("speak");
+            clearSpeech();
+            speakTextarea.value = entry.text;
+            speakTextarea.focus();
+            speakTextarea.scrollIntoView({block:"center"});
+          };
+          card.append(message,meta,again);
+          historyList.append(card);
+        }
+      } catch {
+        if (version === historyVersion) historyList.textContent = "Could not load history. Tap History to retry.";
+      }
+    }
+
     function updateCharCount() {
       callCharCount.textContent = `${callTextarea.value.length} characters`;
     }
@@ -1642,6 +1752,7 @@
               updateCharCount();
               callTextarea.focus();
             } else {
+              dismissSuggestion();
               speakTextarea.value = phrase;
               clearSpeech();
               speakTextarea.focus();
@@ -2098,6 +2209,59 @@
     const compare = document.getElementById("compare");
     const otherTone = document.getElementById("other-tone");
     const otherAudio = document.getElementById("other-audio");
+    const speakerMap = {{ speech_speakers | tojson }};
+    const feedback = document.getElementById("voice-feedback");
+    const ratings = new Map();
+    let ratedClip;
+    function offerFeedback(clip) {
+      ratedClip = clip;
+      feedback.replaceChildren();
+      if (ratings.has(clip.url)) {
+        feedback.textContent = ratings.get(clip.url);
+        return;
+      }
+      for (const [verdict,label] of [["match","👍 Voice matched my emotion"],["no_match","👎 Voice didn't match"]]) {
+        const button = document.createElement("button");
+        button.textContent = label;
+        button.onclick = async ()=>{
+          const {text,emotion,language,url} = clip;
+          const speaker = speakerMap[LANGUAGES.find(lang=>lang.name===language)?.code];
+          ratings.set(url,"Saving feedback…");
+          offerFeedback(clip);
+          try {
+            const res = await fetch("/feedback",{method:"POST",headers:{"Content-Type":"application/json"},
+              body:JSON.stringify({text,emotion,language,speaker,verdict})});
+            if (!res.ok) throw Error();
+            ratings.set(url,"✓ Feedback saved — helping improve Bulbul v4-pro");
+          } catch {
+            ratings.delete(url);
+          }
+          if (ratedClip?.url === url) {
+            offerFeedback(clip);
+            if (!ratings.has(url)) feedback.append("Could not save. Please retry.");
+          }
+        };
+        feedback.append(button);
+      }
+    }
+    speakAudio.addEventListener("playing",()=>{
+      if (!lastSpeech) return;
+      offerFeedback(lastSpeech);
+      // Direct synthesis is already logged by /speak. Record translated previews only on first play.
+      if (lastSpeech.url !== lastSpeech.translationURL || lastSpeech.logged) return;
+      const clip = lastSpeech;
+      clip.logged = true;
+      const {text,language,emotion} = clip;
+      const tag = {"Warm / Love":"<happy>","Joyful / Proud":"<happy>","Playful / Teasing":"<happy>",
+        "Sad / Vulnerable":"<sad>","Urgent / Help":"<fear>"}[emotion] || "";
+      fetch("/history",{method:"POST",headers:{"Content-Type":"application/json"},
+        body:JSON.stringify({text,language,emotion,tagged_text:tag+text,timestamp:new Date().toISOString()})
+      }).then(res=>{if (!res.ok) clip.logged = false;}).catch(()=>{clip.logged = false;});
+    });
+    otherAudio.addEventListener("playing",()=>{
+      const emotion = otherTone.value;
+      if (lastSpeech && variants.has(emotion)) offerFeedback({...lastSpeech,emotion,url:variants.get(emotion)});
+    });
     const comparePlay = document.getElementById("compare-play");
     const compareStatus = document.getElementById("compare-status");
     const useTone = document.getElementById("use-tone");
@@ -2174,7 +2338,9 @@
       speakAudio.pause();
       speakAudio.removeAttribute("src");
       speakAudio.load();
-      lastSpeech = null;
+      lastSpeech = ratedClip = null;
+      feedback.replaceChildren();
+      ratings.clear();
       preview.hidden = true;
       preview.textContent = "";
       showDraft.textContent = "Show large text";
@@ -2236,7 +2402,7 @@
           url = await generateSpeech(text, language, emotion, signal);
         }
         if (signal.aborted || currentScreen !== "speak") return;
-        lastSpeech = {url,text,language,emotion};
+        lastSpeech = {url,text,language,emotion,translationURL:translate ? url : null};
         configureComparison();
         saveClip.textContent = "Save this voice message";
         saveClip.disabled = false;

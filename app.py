@@ -1,4 +1,7 @@
 import json
+import logging
+import tempfile
+from starlette.concurrency import run_in_threadpool
 import os
 import threading
 import uuid
@@ -55,6 +58,60 @@ load_dotenv(os.path.join(BASE_DIR, ".env"))
 from accounts import DATA, install_accounts
 
 app = FastAPI(title="Sollam")
+
+
+def activity_log(kind, owner, entry=None):
+    """Serialize updates and replace the JSON array only after a complete write."""
+    os.makedirs("logs", exist_ok=True)
+    path = f"logs/{kind}_log.json"
+    with _log_lock:
+        try:
+            with open(path, encoding="utf-8") as file:
+                rows = json.load(file)
+        except FileNotFoundError:
+            rows = []
+        if entry is None:
+            limit = 50 if kind == "feedback" else 30
+            own = [row for row in rows if row.get("owner") == owner]
+            return [{k: v for k, v in row.items() if k != "owner"} for row in own[-limit:]]
+        rows.append(dict(entry, owner=owner))
+        with tempfile.NamedTemporaryFile("w", dir="logs", encoding="utf-8", delete=False) as tmp:
+            try:
+                json.dump(rows, tmp, ensure_ascii=False)
+                tmp.close()
+                os.replace(tmp.name, path)
+            finally:
+                if os.path.exists(tmp.name):
+                    os.unlink(tmp.name)
+
+
+@app.middleware("http")
+async def record_successful_speech(request: Request, call_next):
+    # The account middleware runs first. Only inspect the small JSON speech response.
+    if request.method != "POST" or request.url.path != "/speak":
+        return await call_next(request)
+    raw = await request.body()
+    response = await call_next(request)
+    if response.status_code != 200:
+        return response
+    body = b"".join([chunk async for chunk in response.body_iterator])
+
+    async def replay():
+        yield body
+
+    response.body_iterator = replay()
+    try:
+        data, result = json.loads(raw), json.loads(body)
+        if result.get("audio_url"):
+            entry = dict(text=data["text"].strip(), emotion=result["emotion"],
+                         language=data.get("language", "Tamil").strip(),
+                         tagged_text=result["tagged_text"], timestamp=datetime.now().isoformat())
+            await run_in_threadpool(activity_log, "history", request.state.user["id"], entry)
+    except Exception:
+        logging.warning("Unable to save speech history")
+    return response
+
+
 install_accounts(app, SPEAKER_MAP)
 
 
@@ -74,6 +131,7 @@ def audio(request: Request, filename: str):
 
 
 templates = Jinja2Templates(directory=TEMPLATES_DIR)
+templates.env.globals["speech_speakers"] = SPEAKER_MAP
 
 
 class SpeakRequest(BaseModel):
@@ -503,3 +561,76 @@ if __name__ == "__main__":
         host="0.0.0.0",
         port=int(os.environ.get("PORT", 8000)),
     )
+
+@app.post("/suggest-emotion")
+def suggest_emotion(payload: dict) -> JSONResponse:
+    try:
+        os.makedirs("logs", exist_ok=True)
+        text = payload.get("text")
+        if not isinstance(text, str) or not text.strip() or len(text) > 8000:
+            return JSONResponse({"error": "Enter a message of up to 8000 characters."}, 400)
+        prompt = ("What is the emotion of this message? Reply with exactly one word from: "
+                  "happy, sad, fear, angry, confused, calm. Message: " + text.strip())
+        response = requests.post(
+            "https://api.sarvam.ai/v1/chat/completions",
+            headers={"API-Subscription-Key": get_api_key()},
+            json={"model": "sarvam-105b", "messages": [{"role": "user", "content": prompt}]},
+            timeout=12,
+        )
+        response.raise_for_status()
+        emotion = response.json()["choices"][0]["message"]["content"].strip().lower()
+        if emotion not in {"happy", "sad", "fear", "angry", "confused", "calm"}:
+            raise ValueError()
+        return JSONResponse({"suggested_emotion": emotion})
+    except Exception:
+        return JSONResponse({"error": "Emotion suggestion unavailable."}, 502)
+
+
+def save_activity(request, kind, payload, extra_fields):
+    os.makedirs("logs", exist_ok=True)
+    fields = ("text", "emotion", "language", *extra_fields)
+    if any(not isinstance(payload.get(k), str) or not payload[k].strip()
+           or len(payload[k]) > 10000 for k in fields):
+        return JSONResponse({"error": "Invalid or missing fields."}, 400)
+    entry = {k: payload[k].strip() for k in fields}
+    if kind == "feedback" and entry["verdict"] not in ("match", "no_match"):
+        return JSONResponse({"error": "Invalid verdict."}, 400)
+    if kind == "history":
+        try:
+            datetime.fromisoformat(entry["timestamp"])
+        except ValueError:
+            return JSONResponse({"error": "Invalid timestamp."}, 400)
+    activity_log(kind, request.state.user["id"], entry)
+    return JSONResponse({"status": "saved"})
+
+
+@app.post("/feedback")
+def save_feedback(request: Request, payload: dict) -> JSONResponse:
+    try:
+        return save_activity(request, "feedback", payload, ("speaker", "verdict"))
+    except Exception:
+        return JSONResponse({"error": "Could not save feedback."}, 500)
+
+
+@app.get("/feedback")
+def get_feedback(request: Request) -> JSONResponse:
+    try:
+        return JSONResponse(activity_log("feedback", request.state.user["id"]))
+    except Exception:
+        return JSONResponse({"error": "Could not load feedback."}, 500)
+
+
+@app.post("/history")
+def save_history(request: Request, payload: dict) -> JSONResponse:
+    try:
+        return save_activity(request, "history", payload, ("tagged_text", "timestamp"))
+    except Exception:
+        return JSONResponse({"error": "Could not save history."}, 500)
+
+
+@app.get("/history")
+def get_history(request: Request) -> JSONResponse:
+    try:
+        return JSONResponse(activity_log("history", request.state.user["id"]))
+    except Exception:
+        return JSONResponse({"error": "Could not load history."}, 500)

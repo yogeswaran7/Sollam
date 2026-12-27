@@ -1,230 +1,287 @@
-# Sollam (சொல்லம்) — A voice with feeling in 10 Indian languages
+# Sollam (சொல்லம்)
 
-**Track** · Beta Testers &nbsp; | &nbsp; **Hackathon** · Sarvam Year-End Hackathon 2026 &nbsp; | &nbsp; **Built by** · Yogeswaran Vasu
+### Emotion-aware voice for people who communicate differently
 
-> “I need you” can be an invitation to sit together or an urgent request for help. The words are the same. The person saying them should get to choose how they sound.
+**Sarvam Year-End Hackathon 2026 — Beta Testers Track**
 
-## The problem
+Built by **Yogeswaran Vasu**
 
-For someone who can type but finds speech difficult, getting the words across is only part of the conversation. A father telling his daughter “I love you” in Tamil may want her to hear tenderness. Someone who needs help may want a loved one’s phone to ring when a text goes unread.
+[![Python](https://img.shields.io/badge/Python-FastAPI-3776AB?logo=python&logoColor=white)](#stack)
+[![Sarvam](https://img.shields.io/badge/Sarvam-Bulbul%20%7C%20105B%20%7C%20Saaras%20%7C%20Samvaad-FF6B35)](#built-with-sarvam)
+[![Languages](https://img.shields.io/badge/Languages-10%20Indian-blue)](#language-support)
+[![License](https://img.shields.io/badge/Status-Beta-orange)](#project-status)
 
-Sollam is an augmentative and alternative communication (AAC) web app for people who use typing or on-screen choices to communicate. That includes some people living with ALS or Parkinson’s, stroke survivors and nonspeaking autistic people.
+> **A voice does more than say words. It says how those words feel.**
 
-## How Sollam works
+Sollam is an augmentative and alternative communication (AAC) web app that gives people who find speech difficult more control over **what they say, how it sounds, and who hears it**.
 
-1. **Write the message.** Type in your preferred language, translate an English draft or reuse a saved phrase.
-2. **Choose the feeling.** After at least four words and a 600 ms pause, Sarvam 105B suggests a tone. Choose Warm, Happy, Calm, Urgent, Sad or Playful. You can ignore the suggestion.
-3. **Hear the difference.** Compare two Bulbul v4-Pro deliveries of the same sentence. Play the one you prefer, show the words silently or save the recording.
-4. **Tell us how it sounded.** After playback starts, rate whether the voice matched your intention. The rating is optional.
+An ALS patient can say “I love you” with warmth. A stroke survivor can make an urgent request unmistakable. A nonspeaking autistic person can show the exact words, in the right language, before a conversation moves on.
 
-**When the other person is elsewhere**, use Call for Me to have a Sarvam voice agent call them and read your message. SOS offers a preset request for a trusted contact when typing takes too long.
+**The same sentence. A different feeling. A different delivery.**
 
-**Languages** · Tamil · Hindi · Telugu · Kannada · Malayalam · Marathi · Bengali · Gujarati · Punjabi · Odia
+---
 
-**Stack** · Python · FastAPI · Single HTML frontend · SQLite · Render
+## Why Sollam
 
-## Five Sarvam products, six ways to use them
+Most communication apps solve for **words**.
 
-| Product | Role in Sollam | FastAPI route |
+They do not solve for:
+
+- a calm sentence becoming robotic
+- an urgent sentence losing urgency
+- a loving message sounding identical to a warning
+- having to explain emotion on top of an already difficult conversation
+
+Sollam puts emotion inside the voice, not outside it.
+
+1. Type or select a message.
+2. Choose Warm, Joyful, Calm, Urgent, Sad, or Playful.
+3. Compare deliveries of the same words.
+4. Speak, show, save, or call.
+
+The person chooses the emotion. Prediction assists; the person decides.
+
+---
+
+## The Experience
+
+### 1. Compose in the language that feels natural
+
+Type directly in English or one of nine supported Indian languages, translate an English draft, or start with a familiar quick reply.
+
+The concept walkthrough is available in [`demo/Sollam-Day3.srt`](demo/Sollam-Day3.srt).
+
+### 2. Choose the feeling
+
+Sollam uses the `<happy>`, `<sad>`, and `<fear>` emotion tags supported by **Bulbul v4-Pro**.
+
+| Sollam choice | Bulbul delivery |
+|---|---|
+| Warm / Joyful / Playful | `<happy>` |
+| Sad / Vulnerable | `<sad>` |
+| Urgent / Help | `<fear>` |
+| Calm | Untagged neutral delivery |
+
+The voice does not change the words. It changes how the words arrive.
+
+### 3. Hear it, compare it, then share it
+
+**Voice Comparison** creates two distinct deliveries while keeping the text, language, and speaker fixed. The person can:
+
+- play a voice before sharing it
+- show the words silently
+- save the recording for reuse
+- replay a saved phrase without generating it again
+- rank frequently replayed phrases by how useful they are
+
+### 4. Carry the conversation across languages
+
+**Live Conversation** lets two people use different languages in the same conversation.
+
+- browser captions provide immediate recognition
+- Saaras handles short recordings and fallback audio
+- Sarvam Translate preserves the incoming original alongside its translation
+- replies can be shown full screen or spoken aloud
+
+### 5. Call when a person is not beside you
+
+**Call for Me** sends a name, message, emotion, and language to a Samvaad Voice Agent. The recipient can hear the message on a phone call instead of seeing only text.
+
+**SOS** provides a one-tap preset call flow with a five-second cancellation countdown.
+
+> Call status does not prove that someone answered or heard the message. SOS requests a call; it does not dispatch emergency services.
+
+---
+
+## Built with Sarvam
+
+Sollam is designed around six meaningful integration paths across five Sarvam product families.
+
+| Sarvam product | Role in Sollam | API |
 |---|---|---|
-| Bulbul v4-Pro | Generates expressive speech and lets the user compare deliveries. | `/speak` |
-| Sarvam 105B | Suggests an emotion from a draft using `sarvam-105b`. | `/suggest-emotion` |
-| Saaras speech-to-text | Transcribes short recordings and fallback audio when browser captions are unavailable. | `/transcribe` |
-| Sarvam Translate | Translates English drafts and Pain Map descriptions before Bulbul speaks them. | `/translate-speak` |
-| Sarvam Translate | Translates both sides of a conversation using `sarvam-translate:v1`. | `/conversation/translate` |
-| Samvaad Voice Agents | Places outbound calls for Call for Me and SOS. | `/call` |
+| **Bulbul v4-Pro** | Expressive neural speech with emotion tags | `/speak` |
+| **Sarvam 105B** | Suggests a likely emotion from a draft | `/suggest-emotion` |
+| **Saaras STT** | Transcribes short recordings and fallback audio | `/transcribe` |
+| **Sarvam Translate** | Translates drafts and Pain Map messages before speech | `/translate-speak` |
+| **Sarvam Translate** | Translates both sides of Live Conversation | `/conversation/translate` |
+| **Samvaad Voice Agents** | Calls a saved contact or SOS recipient | `/call` |
 
-## Bulbul v4-Pro beta testing findings
+### Emotion is assisted, never imposed
 
-These are the developer’s listening notes from prototype testing. They describe how the samples sounded to one listener. Participant ratings are collected separately.
+The Sarvam 105B model can suggest a likely emotion while a person writes. Suggestions are brief and optional:
 
-| Test | What I heard | How Sollam uses it |
-|---|---|---|
-| `<happy>` | The most consistent effect across the ten languages I tried. | Warm, Happy and Playful share this tag. |
-| `<sad>` | Speech sounded slower, especially in Tamil and Hindi. | Sad uses this tag. |
-| `<fear>` | A rise in pitch made short requests sound more urgent. | Urgent uses this tag. Calm stays untagged for comparison. |
-| `<whisper>` | The voice was very soft. Malayalam and Bengali stood out to me. | Tested through the API only. There is no Whisper tile. |
-| Longer messages | In some samples, the emotion seemed to fade after roughly 100 characters. | Next, compare one long request with separately tagged short sentences. |
+```text
+happy   -> Warm
+sad     -> Sad
+fear    -> Urgent
+angry   -> Urgent
+confused -> Calm
+calm    -> Calm
+```
 
-**Odia integration finding** — Requests using `or-IN` returned a validation error during development. Sollam sends `od-IN` to Bulbul. The [Odia regression test](test_accounts.py) checks the language code and speaker for both direct and translated speech.
+The model never changes the selected emotion or starts playback. It only illuminates a possible choice.
 
-## What you can do with Sollam
+### Long text stays understandable
 
-| When you want to… | Open | How it works |
-|---|---|---|
-| Find a tone for a draft | **Speak · Sarvam 105B** | Type four or more words and pause. A suggested emotion briefly lights up. Keep your selection or choose another. |
-| Say something with feeling | **Speak · Voice Comparison** | Hear the same words in two tones, choose the one that feels right and save that recording. |
-| Rate the voice you heard | **Speak · Voice Feedback** | Give a thumbs-up or thumbs-down on the specific delivery you just played. |
-| Revisit a recent message | **History** | Browse your last 30 entries by message, emotion, language and time. Tap **Speak again** to edit the words before speaking. |
-| Write in English and speak in another language | **Speak · Translate** | Read the translation first, then play it aloud or show it in large text. |
-| Reach someone by phone | **Call · Call for Me** | Choose a contact or enter a number. A Sarvam voice agent calls on your behalf and reads your message if the person answers. |
-| Ask for help without typing | **SOS** | Send a preset call request to one trusted contact. A five-second countdown gives you time to cancel. |
-| Follow a conversation across languages | **Care · Live Conversation** | Read captions or transcribe a short recording. See the original alongside the translation, then type a reply to show or speak. |
-| Explain where it hurts | **Care · Pain Map** | Select the painful area, describe the pain and review the message before sharing it. |
-| Introduce yourself on your own terms | **Care · Communication Cards** | Show a personal introduction, a hospital card for a visit or a custom card for another situation. |
-| Say a familiar phrase quickly | **Speak · My phrases & quick replies** | Replay frequently used recordings, show a silent answer or print a reply board. |
-| Prepare for a connection loss | **Speak · Offline Essentials** | Download six spoken replies while online and open the saved board independently. |
-| Set up the app once | **Settings** | Choose a language, adjust text size, save up to four contacts and designate one for SOS. |
+Bulbul's expressive tag can weaken as a long sentence gets longer. Sollam keeps messages reviewable and short before synthesis, while the UI supports large text and sentence-by-sentence communication.
 
-## Speak · Choosing how “I’m proud of you” sounds
+### Language-specific voices
 
-Imagine Ravi, a Tamil-speaking father who finds speech difficult after a stroke. His daughter walks in with news. She got the job. Before Ravi finishes typing, someone else tells her, “Appa is very happy.”
+The backend maintains a language-to-speaker mapping for Bulbul v4-Pro. The Odia integration uses `od-IN`, not `or-IN`.
 
-Here’s what Ravi wanted to say himself.
+---
 
-> **உன்னை நினைத்து எனக்குப் பெருமையாக இருக்கிறது.**<br>
-> I’m proud of you.
+## Language Support
 
-With **Voice Comparison**, Ravi can hear the sentence in Calm and Warm, pick the delivery he likes and play it for his daughter. If he saves that version, he can say it again with one tap.
+| Language | Code |
+|---|---|
+| Tamil | `ta-IN` |
+| Hindi | `hi-IN` |
+| Telugu | `te-IN` |
+| Kannada | `kn-IN` |
+| Malayalam | `ml-IN` |
+| Marathi | `mr-IN` |
+| Bengali | `bn-IN` |
+| Gujarati | `gu-IN` |
+| Punjabi | `pa-IN` |
+| Odia | `od-IN` |
 
-## Call for Me · When a text might go unread
+---
 
-Imagine you need help at home. You can type, but speaking on the phone is difficult. Your sister hasn’t seen your text. A ringing phone gives you another chance to get her attention.
+## Key Features
 
-> “Anu, I’m by the front door. I can’t get up. Please come here.”
+| Feature | What it enables |
+|---|---|
+| **Speak for Me** | Translate and synthesize text with a chosen emotion |
+| **Voice Comparison** | Compare calm, warm, urgent, and other deliveries |
+| **Voice Feedback** | Record whether a delivery matched the user's intention |
+| **Communication History** | Revisit recent messages, emotion, language, and time |
+| **Call for Me** | Ask a Samvaad voice agent to call a loved one |
+| **SOS** | Send a preset help request after a cancellable countdown |
+| **Communication Cards** | Show personal, hospital, or custom information |
+| **Pain Map** | Turn a body-area selection into reviewable text |
+| **Live Conversation** | Combine captions, transcripts, translations, and replies |
+| **Offline Essentials** | Prepare and download six spoken quick replies |
 
-With **Call for Me**, you write exactly what you want Anu to hear. If she answers, the voice agent identifies who the call is for and reads your words. If typing takes too long, **SOS** uses the preset message “I need immediate help. Please check on me now.”
+---
 
-**A call request doesn’t confirm an answer or delivery.** SOS calls the contact you selected. It does not dispatch emergency services.
+## Beta Testing with Bulbul
 
-## Does it work?
+Sollam's beta work focuses on a practical question:
 
-### Try one message from start to finish
+> **Did the listener hear the emotion that the speaker intended?**
 
-Use a signed-in profile with Tamil selected in **Settings** and a configured `SARVAM_API_KEY`. For a fresh installation, follow [Local setup](#run-locally). This walkthrough needs no microphone, phone number or outbound call.
+Voice Feedback captures the user's `match` or `no_match` judgment after playback. Ratings include the spoken text, selected emotion, language, Bulbul speaker, and timestamp. They are stored in the signed-in user's local log and are not automatically sent to Sarvam.
 
-| Step | What to do | What to look or listen for |
-|---|---|---|
-| 1. Compose | Open **Speak**, select **Calm** and tap **I need water**. | The English phrase appears in the editable message box. |
-| 2. Translate | Tap **Translate English to Tamil**. | Tamil text and an audio player appear. Playback waits for you. |
-| 3. Choose how to communicate | Tap **Show translation**, close the large-text view, then tap **Play translation**. | The same translated request can be read silently or heard aloud. |
-| 4. Compare | Open **Compare how this sounds**, select **Urgent / Help** and tap **Hear this version**. | Alternate between the two players. Listen for a change in urgency while the words, language and speaker stay the same. |
-| 5. Reuse | Tap **Use this version**, then **Save this voice message**. Open **My phrases & quick replies** and tap the saved request. | The chosen recording plays from this browser without another synthesis request. |
+Prototype listening areas include:
 
-**If translation fails**, the original draft stays available. Tap **Show large text** to continue communicating. If the message is already in Tamil, use **Speak for Me** directly.
+- whether `<happy>` is clear and consistent across languages
+- whether `<sad>` communicates vulnerability without over-slowing speech
+- whether `<fear>` communicates urgency without making routine help feel frightening
+- whether emotion remains distinguishable in short and long sentences
+- whether an Odia speaker mapping works in direct and translated speech
 
-### Try the three new features together
+These are deliberately framed as **tests to run**, not scores already claimed. Automatic tests validate tagging and routing; they cannot establish that a generated voice sounds natural to a listener.
 
-1. In **Speak**, type “I really miss my daughter today” and pause. If Sarvam 105B returns `sad`, **Sad / Vulnerable** pulses for one second. Your current selection stays put.
-2. Decide how you want the sentence to sound. You might prefer Warm because you’re sending an affectionate message. Choose a tone, translate the draft into your selected language and play it.
-3. Listen to the delivery, then choose **👍 Voice matched my emotion** or **👎 Voice didn't match**. You can also compare another delivery and rate it separately.
-4. Open **History** and find the translated words. Tap **Speak again** to bring them back to the editor. You decide whether to change them or play them aloud.
+---
 
-### Try Call for Me with a consenting listener
+## Privacy and User Control
 
-With `SAMVAAD_API_KEY` and the agent configured, agree on a test call with a friend. Use **Call** and type “This is a Sollam demo. I’ll meet you at the blue gate at five.” Ask your friend what time and place they heard. That checks whether the message reached a listener beyond the app’s request status. Leave SOS out of the demo.
+- User accounts are required for speech and communication logs.
+- The user chooses whether to show or speak a message.
+- Personal cards open full screen and show only the selected card.
+- Age is optional.
+- Phone numbers and contacts are not added automatically.
+- Saved phrases, history, and feedback are account-scoped.
+- Local secrets stay outside Git.
+- SOS is never presented as emergency-service dispatch.
 
-### One phone, two languages
+---
 
-In **Care → Live Conversation**, set **My language** to Tamil and **Their language** to Hindi. With permission, capture a visitor’s question or type “क्या आपको पानी चाहिए?” and tap **Add their Hindi message**. The Hindi original stays visible alongside the Tamil translation. Type “ஆம், எனக்கு தண்ணீர் வேண்டும்.” and tap **Speak reply** for Hindi speech or **Show big** for a silent translation.
+## Stack
 
-## Sarvam depth
+| Layer | Technology |
+|---|---|
+| Backend | Python, FastAPI |
+| Frontend | Jinja, HTML, CSS, JavaScript |
+| Accounts | SQLite, session cookies |
+| Speech | Sarvam SDK / Bulbul v4-Pro |
+| Language model | Sarvam 105B |
+| Speech-to-text | Saaras and browser recognition |
+| Translation | Sarvam Translate |
+| Calling | Samvaad Voice Agents |
+| Deployment | Render-compatible ASGI app |
 
-The main flow uses Sarvam twice before the first playback. Translate produces the Tamil words, then Bulbul generates their audio. When the user compares feelings, Sollam sends those same Tamil words back to Bulbul with a different delivery tag. It skips a second translation so the wording stays fixed.
+---
 
-The backend selects a Bulbul speaker by language. Persona is currently a saved preference. Live captions try browser recognition first. Translated Indian-language replies use Bulbul, while English playback uses the device voice.
+## Run Locally
 
-### How Sarvam 105B guides the choice
+Python 3.11 or newer is recommended.
 
-The model sees the words. The person knows the context. Sollam maps `happy` to Warm, `sad` to Sad, `fear` or `angry` to Urgent, and `confused` or `calm` to Calm. Suggestions never change the selected tone or trigger playback.
+```bash
+git clone https://github.com/yogeswaran7/Sollam
+cd Sollam
 
-### How we collect feedback for the Beta Testers track
-
-**Did the voice convey what you meant?** The person who chose the words answers after playback begins. Each voluntary rating goes to `POST /feedback` with the spoken text, selected emotion, language, Bulbul speaker ID and a verdict of `match` or `no_match`. The signed-in user can retrieve their latest 50 ratings through `GET /feedback`.
-
-The rating measures how the person perceived **Bulbul’s delivery**. It does not establish whether 105B guessed their intention correctly. Choosing a different tile or skipping the rating never counts as a negative vote.
-
-For a beta report, we would group voluntary ratings by language, speaker and selected emotion, report matches alongside total ratings, and examine where listeners heard a mismatch. We would keep developer checks separate from participant feedback and share only anonymised findings. Ratings stay in Sollam and are not automatically sent to Sarvam. No participant scores are claimed here.
-
-### What we’re evaluating as beta testers
-
-Voice Comparison groups choices that use the same tag. This lets listeners compare distinct deliveries while keeping the words and speaker fixed.
-
-A useful listening test is to play Calm and Urgent in a different order for each listener, without showing the labels. Ask which request sounds more urgent, whether the words are clear, and whether either version sounds unnatural. Repeat with native speakers of another supported language. In particular, does the fear tag convey urgency without making a routine request sound frightening?
-
-**Implementation evidence** — [FastAPI routes](app.py) · [Voice comparison and conversation interface](templates/index.html) · [Account and integration tests](test_accounts.py). Mocked tests cover Tamil emotion tags, the Odia speaker mapping, missing translations and isolation of generated audio between accounts. They cannot establish how natural a voice sounds.
-
-## Usefulness
-
-**The primary user is the person communicating.** We’re designing for people who can type or select on-screen controls and who sometimes or always need another way to speak. This can include people living with ALS or Parkinson’s, stroke survivors, and nonspeaking or intermittently speaking autistic people. Each person decides which tools fit them.
-
-**The other person matters too.** A family member, clinician, colleague or stranger can read a card, ask a question, and wait for an answer. A Deaf or hard-of-hearing participant can follow captions or take turns typing on the same phone.
-
-### Where we hope it helps
-
-| Everyday moment | What the person can do in Sollam | Why it matters |
-|---|---|---|
-| A clinician asks a family member what brought the patient in | Show a **Hospital Card** with the reason for the visit and a request to ask one question at a time. Use **Pain Map** to describe discomfort. | The patient can start the conversation in their own words. |
-| A neighbour speaks Hindi and the person answering prefers Tamil | Read the translated question in **Live Conversation**, then type a Tamil reply for the neighbour to hear in Hindi. | Both people can take a turn in the language they know best. |
-| Typing the same request repeatedly gets tiring | Save a spoken phrase in **My phrases**. Frequently replayed messages move to the top when the board reopens. | A familiar request can take one tap instead of a full sentence. |
-| A busy counter makes a private conversation difficult | Show a **Personal Card** or create a card just for the pharmacy. | The person can choose what to share in that setting and keep hospital details separate. |
-| The connection drops during a journey | Open a previously downloaded **Offline Essentials** board and play “Please wait” or “I need help.” | Six prepared replies remain available without a new speech request. |
-
-## Originality
-
-**The design choice is to let someone audition a sentence before sharing it.** A phrase board can store “I need water.” Sollam lets the person keep a calm version for dinner and an urgent version for when they need help. Both can sit side by side in the same language. The saved phrase includes the chosen recording, so replay preserves the delivery.
-
-That choice extends to silence. At a pharmacy, the person can show just the translated request. At a hospital, they can show a separate card explaining how they answer questions. The person holding the phone decides what the other person sees or hears.
-
-## Polish
-
-### Preferences and privacy
-
-Speak and Call start on Calm and remember your selected feeling in this browser until you change it. Settings keeps language, persona, text size, contacts and account controls together. Larger text and high contrast are available from the header.
-
-Communication cards open full screen so the reader sees the selected card. Age is optional on each card. Phone numbers and contacts are never added automatically.
-
-### Communication History
-
-**History** shows the latest 30 entries for the signed-in account, newest first. Each card includes the message, a colour-coded emotion, language and time. **Speak again** fills the editor without automatically playing audio. **My phrases** is where you deliberately save a recording for reuse.
-
-Successful `/speak` requests create history entries when audio is generated, so a preview can appear even if playback never starts. The Speak screen also records a translated message through `POST /history` on first playback. `GET /history` returns the recent entries.
-
-### Keep a voice ready
-
-- **Personal Voice Memory** ranks explicitly saved phrases by successful replay starts, then recency. Reopen the board to see the new order. Counts stay in this browser for the signed-in profile. This feature does not clone a voice.
-- **Offline essentials** is under **Speak → My phrases & quick replies**. Prepare six Calm replies while connected. Each missing clip uses one Bulbul request. Stop and resume without regenerating completed clips.
-- **Download offline board** creates a standalone HTML file with those six voice clips and their text. Open it in a browser that supports local HTML audio. The file works separately from the signed-in app. It contains no account details or personal saved phrases. Anyone with the file can hear it. Delete exported files separately.
-- **Voice comparison** requests one additional synthesis for each new delivery. Replays reuse the generated audio for that draft. Warm, Happy and Playful share one tag, so the comparison offers a single representative of that group.
-
-### What success would look like
-
-We want to learn whether people can get a turn in the conversation before someone answers for them. In user sessions, we’d ask people to choose a real phrase they often need, try it in Sollam, and tell us what they would change.
-
-- **Effort** — How many taps and how much time does it take to say the phrase again?
-- **Expression** — Does the speaker like the delivery? Can a listener recognise the intended feeling without seeing the emotion label?
-- **Independence** — Can the person complete a two-language exchange or show the right card without someone else operating the phone?
-
-These are questions for user testing. We haven’t measured those outcomes yet.
-
-## Run locally
-
-Use Python 3.11 or newer. The frontend is a single Jinja template served by FastAPI.
-
-```sh
 python3 -m venv .venv
 source .venv/bin/activate
 python -m pip install -r requirements.txt
-python -m uvicorn app:app --host 127.0.0.1 --port 8000
+
+touch .env
+# Set SARVAM_API_KEY and, if testing calls, SAMVAAD_API_KEY
+
+uvicorn app:app --reload
 ```
 
-Open [localhost](http://127.0.0.1:8000/), choose **Create account** and enter a unique passphrase of at least 15 characters. Set your name, age, language, persona, optional contact and introduction. Returning users sign in directly.
+Open `http://127.0.0.1:8000`.
 
-Set secrets in a local ignored `.env` or your hosting environment. Never commit credentials.
+Create an account with a passphrase of at least 15 characters, then configure your name, language, voice preference, and optional contacts.
+
+### Environment Variables
 
 | Variable | Purpose |
 |---|---|
-| SARVAM_API_KEY | Sarvam 105B emotion suggestions, speech, transcription and translation |
-| SAMVAAD_API_KEY | Outbound calling. Check the organization, workspace, agent and connection in app.py before using your own credentials. |
-| SOLLAM_DATA_DIR | Optional directory for the SQLite database and generated audio. Use persistent storage on Render. |
+| `SARVAM_API_KEY` | Bulbul, 105B, Saaras, and Sarvam Translate |
+| `SAMVAAD_API_KEY` | Outbound call requests |
+| `SOLLAM_DATA_DIR` | Optional persistent SQLite and audio directory |
 
-Run `python -m unittest test_accounts` for isolated tests with provider calls mocked. Use the Procfile command for deployment. Microphone access requires localhost or HTTPS and permission.
+Never commit API keys or generated voice samples.
 
-## Privacy and limitations
+---
 
-- Prototype only. Use fictional data for demos. Email ownership verification and self-service password recovery are unavailable. Sessions expire after 24 hours.
-- Profile details and saved cards are stored on the server. Use fictional hospital examples for this prototype. Generated audio and caregiver logs may persist there. Contacts, SOS preferences and saved clips remain in the browser after sign-out. Use a private device.
-- **Drafts and logs** — Emotion suggestions send qualifying drafts to Sarvam before you tap Speak. The server stores message text in `logs/history_log.json` and submitted ratings in `logs/feedback_log.json`. The 30- and 50-entry limits apply to retrieval, not deletion. These files are separate from `SOLLAM_DATA_DIR` and may be lost on ephemeral storage. Keep them out of Git and public demos.
-- Ask permission before captioning. Audio may be processed by the browser provider or Sarvam. Check important captions with the speaker.
-- Saved audio can replay during a connection loss while the app remains open. The full app requires a connection at startup. The downloaded essentials board can open independently.
-- Calls can contact real people. Only test with their consent. SOS is not an emergency dispatch or guaranteed delivery service. The pain map does not diagnose conditions.
+## Main API Routes
+
+| Route | Purpose |
+|---|---|
+| `POST /speak` | Emotion-aware speech generation |
+| `POST /translate-speak` | Translation followed by speech |
+| `POST /conversation/translate` | Two-language conversation translation |
+| `POST /transcribe` | Recorded speech transcription |
+| `POST /suggest-emotion` | Optional 105B emotion suggestion |
+| `POST /call` | Voice-agent call request |
+| `POST /feedback` | Voice match or no-match feedback |
+| `GET /feedback` | Retrieve recent feedback |
+| `POST /history` | Save a communication event |
+| `GET /history` | Retrieve recent history |
+
+---
+
+## Project Status
+
+Sollam is a working beta with a FastAPI backend, browser interface, account system, voice comparison, call flow, live conversation tools, communication cards, history, and feedback collection.
+
+It is also a research product. Native-speaker listening, lived-experience testing, accessibility evaluation, and broader device testing are still necessary before it can be described as clinically validated.
+
+---
+
+## Repository
+
+- **GitHub:** [yogeswaran7/Sollam](https://github.com/yogeswaran7/Sollam)
+- **Demo:** `demo/Sollam-Day3.srt`
+- **Implementation:** [`app.py`](app.py), [`accounts.py`](accounts.py), [`templates/index.html`](templates/index.html)
+- **Tests:** [`test_accounts.py`](test_accounts.py)
+
+---
+
+**Sollam is not only about making text talk.**
+
+**It is about giving the person behind the text control over how they feel—and how the world hears them.**

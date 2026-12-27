@@ -4,11 +4,16 @@
 
 Built by Yogeswaran Vasu for the Sarvam Year-End Hackathon 2026 · Beta Testers
 
+**Beta Testers track** · Sarvam 105B suggests a tone. The person chooses how to say it. After hearing Bulbul v4-Pro, they can tell us whether the voice matched what they meant.
+
 ## What you can do with Sollam
 
 | When you want to… | Open | How it works |
 |---|---|---|
+| Find a tone for a draft | **Speak · Sarvam 105B** | Type four or more words and pause. A suggested emotion briefly lights up. Keep your selection or choose another. |
 | Say something with feeling | **Speak · Voice Comparison** | Hear the same words in two tones, choose the one that feels right and save that recording. |
+| Rate the voice you heard | **Speak · Voice Feedback** | Give a thumbs-up or thumbs-down on the specific delivery you just played. |
+| Revisit a recent message | **History** | Browse your last 30 entries by message, emotion, language and time. Tap **Speak again** to edit the words before speaking. |
 | Write in English and speak in another language | **Speak · Translate** | Read the translation first, then play it aloud or show it in large text. |
 | Reach someone by phone | **Call · Call for Me** | Choose a contact or enter a number. A Sarvam voice agent calls on your behalf and reads your message if the person answers. |
 | Ask for help without typing | **SOS** | Send a preset call request to one trusted contact. A five-second countdown gives you time to cancel. |
@@ -56,6 +61,13 @@ Use a signed-in profile with Tamil selected in **Settings** and a configured `SA
 
 **If translation fails**, the original draft stays available. Tap **Show large text** to continue communicating. If the message is already in Tamil, use **Speak for Me** directly.
 
+### Try the three new features together
+
+1. In **Speak**, type “I really miss my daughter today” and pause. If Sarvam 105B returns `sad`, **Sad / Vulnerable** pulses for one second. Your current selection stays put.
+2. Decide how you want the sentence to sound. You might prefer Warm because you’re sending an affectionate message. Choose a tone, translate the draft into your selected language and play it.
+3. Listen to the delivery, then choose **👍 Voice matched my emotion** or **👎 Voice didn't match**. You can also compare another delivery and rate it separately.
+4. Open **History** and find the translated words. Tap **Speak again** to bring them back to the editor. You decide whether to change them or play them aloud.
+
 ### Try Call for Me with a consenting listener
 
 With `SAMVAAD_API_KEY` and the agent configured, agree on a test call with a friend. Use **Call** and type “This is a Sollam demo. I’ll meet you at the blue gate at five.” Ask your friend what time and place they heard. That checks whether the message reached a listener beyond the app’s request status. Leave SOS out of the demo.
@@ -70,6 +82,7 @@ The main flow uses Sarvam twice before the first playback. Translate produces th
 
 | User action | Sarvam integration | What comes back |
 |---|---|---|
+| Suggest a tone | After 600 ms without another edit to a draft of at least four words, `POST /suggest-emotion` sends the draft to Sarvam Chat Completions using `sarvam-105b`. | One of six labels, mapped to a suggested tile. Manual selection remains available even if the request fails. |
 | Speak a typed message | `/speak` calls Bulbul v4-Pro through the Sarvam Python SDK with a language-specific speaker. | A WAV recording served to the signed-in user. |
 | Translate an English draft or Pain Map description | `/translate-speak` chains Sarvam Translate and Bulbul v4-Pro. | Translated text and audio. Pain Map uses Calm. |
 | Capture a visitor’s words | `/transcribe` sends short recordings and fallback audio segments to Sarvam speech-to-text. Live captions first try browser recognition. | A transcript the user can read. |
@@ -77,6 +90,18 @@ The main flow uses Sarvam twice before the first playback. Translate produces th
 | Call someone | `/call` sends the name, message, emotion and language to Samvaad Voice Agents. | A call request result. Delivery depends on the configured agent and whether the recipient answers. |
 
 **Languages** — Tamil, Hindi, Telugu, Kannada, Malayalam, Marathi, Bengali, Gujarati, Punjabi and Odia. The backend selects a speaker by language. Persona is currently a saved preference.
+
+### How Sarvam 105B guides the choice
+
+The model sees the words. The person knows the context. Sollam maps `happy` to Warm, `sad` to Sad, `fear` or `angry` to Urgent, and `confused` or `calm` to Calm. Suggestions never change the selected tone or trigger playback.
+
+### How we collect feedback for the Beta Testers track
+
+**Did the voice convey what you meant?** The person who chose the words answers after playback begins. Each voluntary rating goes to `POST /feedback` with the spoken text, selected emotion, language, Bulbul speaker ID and a verdict of `match` or `no_match`. The signed-in user can retrieve their latest 50 ratings through `GET /feedback`.
+
+The rating measures how the person perceived **Bulbul’s delivery**. It does not establish whether 105B guessed their intention correctly. Choosing a different tile or skipping the rating never counts as a negative vote.
+
+For a beta report, we would group voluntary ratings by language, speaker and selected emotion, report matches alongside total ratings, and examine where listeners heard a mismatch. We would keep developer checks separate from participant feedback and share only anonymised findings. Ratings stay in Sollam and are not automatically sent to Sarvam. No participant scores are claimed here.
 
 ### What we’re evaluating as beta testers
 
@@ -116,6 +141,12 @@ Speak and Call start on Calm and remember your selected feeling in this browser 
 
 Communication cards open full screen so the reader sees the selected card. Age is optional on each card. Phone numbers and contacts are never added automatically.
 
+### Communication History
+
+**History** shows the latest 30 entries for the signed-in account, newest first. Each card includes the message, a colour-coded emotion, language and time. **Speak again** fills the editor without automatically playing audio. **My phrases** is where you deliberately save a recording for reuse.
+
+Successful `/speak` requests create history entries when audio is generated, so a preview can appear even if playback never starts. The Speak screen also records a translated message through `POST /history` on first playback. `GET /history` returns the recent entries.
+
 ### Keep a voice ready
 
 - **Personal Voice Memory** ranks explicitly saved phrases by successful replay starts, then recency. Reopen the board to see the new order. Counts stay in this browser for the signed-in profile. This feature does not clone a voice.
@@ -150,7 +181,7 @@ Set secrets in a local ignored `.env` or your hosting environment. Never commit 
 
 | Variable | Purpose |
 |---|---|
-| SARVAM_API_KEY | Speech, transcription and translation |
+| SARVAM_API_KEY | Sarvam 105B emotion suggestions, speech, transcription and translation |
 | SAMVAAD_API_KEY | Outbound calling. Check the organization, workspace, agent and connection in app.py before using your own credentials. |
 | SOLLAM_DATA_DIR | Optional directory for the SQLite database and generated audio. Use persistent storage on Render. |
 
@@ -160,6 +191,7 @@ Run `python -m unittest test_accounts` for isolated tests with provider calls mo
 
 - Prototype only. Use fictional data for demos. Email ownership verification and self-service password recovery are unavailable. Sessions expire after 24 hours.
 - Profile details and saved cards are stored on the server. Use fictional hospital examples for this prototype. Generated audio and caregiver logs may persist there. Contacts, SOS preferences and saved clips remain in the browser after sign-out. Use a private device.
+- **Drafts and logs** — Emotion suggestions send qualifying drafts to Sarvam before you tap Speak. The server stores message text in `logs/history_log.json` and submitted ratings in `logs/feedback_log.json`. The 30- and 50-entry limits apply to retrieval, not deletion. These files are separate from `SOLLAM_DATA_DIR` and may be lost on ephemeral storage. Keep them out of Git and public demos.
 - Ask permission before captioning. Audio may be processed by the browser provider or Sarvam. Check important captions with the speaker.
 - Saved audio can replay during a connection loss while the app remains open. The full app requires a connection at startup. The downloaded essentials board can open independently.
 - Calls can contact real people. Only test with their consent. SOS is not an emergency dispatch or guaranteed delivery service. The pain map does not diagnose conditions.

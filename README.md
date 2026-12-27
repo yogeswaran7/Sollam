@@ -1,10 +1,52 @@
-# Sollam · சொல்லம்
+# Sollam (சொல்லம்) — A voice with feeling in 10 Indian languages
 
-**Sollam is an augmentative and alternative communication (AAC) web app for people who find speech difficult.** In ten Indian languages, people can choose how a message sounds, make a phone call, follow a conversation or show someone what they need.
+**Track** · Beta Testers &nbsp; | &nbsp; **Hackathon** · Sarvam Year-End Hackathon 2026 &nbsp; | &nbsp; **Built by** · Yogeswaran Vasu
 
-Built by Yogeswaran Vasu for the Sarvam Year-End Hackathon 2026 · Beta Testers
+> “I need you” can be an invitation to sit together or an urgent request for help. The words are the same. The person saying them should get to choose how they sound.
 
-**Beta Testers track** · Sarvam 105B suggests a tone. The person chooses how to say it. After hearing Bulbul v4-Pro, they can tell us whether the voice matched what they meant.
+## The problem
+
+For someone who can type but finds speech difficult, getting the words across is only part of the conversation. A father telling his daughter “I love you” in Tamil may want her to hear tenderness. Someone who needs help may want a loved one’s phone to ring when a text goes unread.
+
+Sollam is an augmentative and alternative communication (AAC) web app for people who use typing or on-screen choices to communicate. That includes some people living with ALS or Parkinson’s, stroke survivors and nonspeaking autistic people.
+
+## How Sollam works
+
+1. **Write the message.** Type in your preferred language, translate an English draft or reuse a saved phrase.
+2. **Choose the feeling.** After at least four words and a 600 ms pause, Sarvam 105B suggests a tone. Choose Warm, Happy, Calm, Urgent, Sad or Playful. You can ignore the suggestion.
+3. **Hear the difference.** Compare two Bulbul v4-Pro deliveries of the same sentence. Play the one you prefer, show the words silently or save the recording.
+4. **Tell us how it sounded.** After playback starts, rate whether the voice matched your intention. The rating is optional.
+
+**When the other person is elsewhere**, use Call for Me to have a Sarvam voice agent call them and read your message. SOS offers a preset request for a trusted contact when typing takes too long.
+
+**Languages** · Tamil · Hindi · Telugu · Kannada · Malayalam · Marathi · Bengali · Gujarati · Punjabi · Odia
+
+**Stack** · Python · FastAPI · Single HTML frontend · SQLite · Render
+
+## Five Sarvam products, six ways to use them
+
+| Product | Role in Sollam | FastAPI route |
+|---|---|---|
+| Bulbul v4-Pro | Generates expressive speech and lets the user compare deliveries. | `/speak` |
+| Sarvam 105B | Suggests an emotion from a draft using `sarvam-105b`. | `/suggest-emotion` |
+| Saaras speech-to-text | Transcribes short recordings and fallback audio when browser captions are unavailable. | `/transcribe` |
+| Sarvam Translate | Translates English drafts and Pain Map descriptions before Bulbul speaks them. | `/translate-speak` |
+| Sarvam Translate | Translates both sides of a conversation using `sarvam-translate:v1`. | `/conversation/translate` |
+| Samvaad Voice Agents | Places outbound calls for Call for Me and SOS. | `/call` |
+
+## Bulbul v4-Pro beta testing findings
+
+These are the developer’s listening notes from prototype testing. They describe how the samples sounded to one listener. Participant ratings are collected separately.
+
+| Test | What I heard | How Sollam uses it |
+|---|---|---|
+| `<happy>` | The most consistent effect across the ten languages I tried. | Warm, Happy and Playful share this tag. |
+| `<sad>` | Speech sounded slower, especially in Tamil and Hindi. | Sad uses this tag. |
+| `<fear>` | A rise in pitch made short requests sound more urgent. | Urgent uses this tag. Calm stays untagged for comparison. |
+| `<whisper>` | The voice was very soft. Malayalam and Bengali stood out to me. | Tested through the API only. There is no Whisper tile. |
+| Longer messages | In some samples, the emotion seemed to fade after roughly 100 characters. | Next, compare one long request with separately tagged short sentences. |
+
+**Odia integration finding** — Requests using `or-IN` returned a validation error during development. Sollam sends `od-IN` to Bulbul. The [Odia regression test](test_accounts.py) checks the language code and speaker for both direct and translated speech.
 
 ## What you can do with Sollam
 
@@ -80,16 +122,7 @@ In **Care → Live Conversation**, set **My language** to Tamil and **Their lang
 
 The main flow uses Sarvam twice before the first playback. Translate produces the Tamil words, then Bulbul generates their audio. When the user compares feelings, Sollam sends those same Tamil words back to Bulbul with a different delivery tag. It skips a second translation so the wording stays fixed.
 
-| User action | Sarvam integration | What comes back |
-|---|---|---|
-| Suggest a tone | After 600 ms without another edit to a draft of at least four words, `POST /suggest-emotion` sends the draft to Sarvam Chat Completions using `sarvam-105b`. | One of six labels, mapped to a suggested tile. Manual selection remains available even if the request fails. |
-| Speak a typed message | `/speak` calls Bulbul v4-Pro through the Sarvam Python SDK with a language-specific speaker. | A WAV recording served to the signed-in user. |
-| Translate an English draft or Pain Map description | `/translate-speak` chains Sarvam Translate and Bulbul v4-Pro. | Translated text and audio. Pain Map uses Calm. |
-| Capture a visitor’s words | `/transcribe` sends short recordings and fallback audio segments to Sarvam speech-to-text. Live captions first try browser recognition. | A transcript the user can read. |
-| Answer across languages | `/conversation/translate` uses `sarvam-translate:v1` in both directions. Indian-language spoken replies use `/speak`. | The incoming original and translation, or a translated reply to show or speak. English playback uses the device voice. |
-| Call someone | `/call` sends the name, message, emotion and language to Samvaad Voice Agents. | A call request result. Delivery depends on the configured agent and whether the recipient answers. |
-
-**Languages** — Tamil, Hindi, Telugu, Kannada, Malayalam, Marathi, Bengali, Gujarati, Punjabi and Odia. The backend selects a speaker by language. Persona is currently a saved preference.
+The backend selects a Bulbul speaker by language. Persona is currently a saved preference. Live captions try browser recognition first. Translated Indian-language replies use Bulbul, while English playback uses the device voice.
 
 ### How Sarvam 105B guides the choice
 
@@ -105,7 +138,7 @@ For a beta report, we would group voluntary ratings by language, speaker and sel
 
 ### What we’re evaluating as beta testers
 
-Six emotion buttons map to four Bulbul delivery settings. Calm sends plain text, Warm, Happy and Playful share `<happy>`, Sad sends `<sad>`, and Urgent sends `<fear>`. Voice Comparison groups choices that use the same tag.
+Voice Comparison groups choices that use the same tag. This lets listeners compare distinct deliveries while keeping the words and speaker fixed.
 
 A useful listening test is to play Calm and Urgent in a different order for each listener, without showing the labels. Ask which request sounds more urgent, whether the words are clear, and whether either version sounds unnatural. Repeat with native speakers of another supported language. In particular, does the fear tag convey urgency without making a routine request sound frightening?
 
